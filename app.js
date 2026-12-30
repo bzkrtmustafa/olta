@@ -191,30 +191,69 @@ function pointToRingDistance(lat,lon,ring){
  }
  return best;
 }
+const OVERPASS_ENDPOINTS=[
+ 'https://overpass-api.de/api/interpreter',
+ 'https://overpass.kumi.systems/api/interpreter',
+ 'https://overpass.private.coffee/api/interpreter'
+];
+async function queryOverpass(q){
+ let lastError=null;
+ for(const endpoint of OVERPASS_ENDPOINTS){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),11000);
+  try{
+   const response=await fetch(endpoint+'?data='+encodeURIComponent(q),{signal:controller.signal});
+   if(!response.ok)throw Error('Harita servisi HTTP '+response.status);
+   const data=await response.json();
+   if(!Array.isArray(data.elements))throw Error('Harita verisi geçersiz');
+   return data;
+  }catch(error){lastError=error;}
+  finally{clearTimeout(timer);}
+ }
+ throw lastError||Error('Harita veri kaynaklarına ulaşılamadı');
+}
+function isLakeWaterTags(t){
+ const w=(t.water||'').toLowerCase(),n=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');
+ return ['lake','reservoir','pond'].includes(w)||t.landuse==='reservoir'||
+  (t.natural==='water'&&!w&&!/(deniz|sea|ocean)/.test(n));
+}
+function isSeaWaterTags(t){
+ const w=(t.water||'').toLowerCase(),n=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');
+ return ['sea','ocean'].includes(w)||/(deniz|sea|ocean)/.test(n);
+}
 async function classifyMapWater(lat,lon){
- // First use OSM area membership (works for mapped multipolygon lakes), then inspect
- // nearby lake shorelines so a tap up to 100 m from the mapped water edge is accepted.
- const q='[out:json][timeout:25];is_in('+lat+','+lon+')->.inside;(area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond|sea|ocean)$"];);out tags center;way(around:100,'+lat+','+lon+')[natural=water];way(around:100,'+lat+','+lon+')[landuse=reservoir];way(around:100,'+lat+','+lon+')[water~"^(lake|reservoir|pond)$"];out geom tags;way(around:100000,'+lat+','+lon+')[natural=coastline];out geom;';
- const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
- const elements=data.elements||[],areas=elements.filter(x=>x.type==='area');
- const isLakeTags=t=>{const w=t.water||'',n=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return ['lake','reservoir','pond'].includes(w)||t.landuse==='reservoir'||(t.natural==='water'&&!w&&!/(deniz|sea|ocean)/.test(n));};
- const isSeaTags=t=>{const w=t.water||'',n=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return w==='sea'||w==='ocean'||/(deniz|sea|ocean)/.test(n);};
- const lakeArea=areas.find(x=>isLakeTags(x.tags||{}));
- if(lakeArea)return {type:'lake',name:lakeArea.tags.name||lakeArea.tags['name:tr']||null,tags:lakeArea.tags};
- const seaArea=areas.find(x=>isSeaTags(x.tags||{}));
- if(seaArea)return {type:'sea',name:seaArea.tags.name||seaArea.tags['name:tr']||null};
- const ways=elements.filter(x=>x.type==='way'&&x.geometry?.length>1);
- for(const w of ways){
-  const t=w.tags||{},g=w.geometry||[];if(!isLakeTags(t))continue;
-  const closed=g.length>3&&Math.abs(g[0].lat-g[g.length-1].lat)<0.00001&&Math.abs(g[0].lon-g[g.length-1].lon)<0.00001;
-  if(closed&&(pointInRing(lat,lon,g)||pointToRingDistance(lat,lon,g)<=100))return {type:'lake',name:t.name||t['name:tr']||null,tags:t};
+ const point=lat.toFixed(6)+','+lon.toFixed(6);
+ // Keep area-membership requests small; the previous 100 km coastline request
+ // returned too much geometry and frequently timed out on public Overpass servers.
+ const areaQuery='[out:json][timeout:10];is_in('+point+')->.inside;(area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond|sea|ocean)$"];);out tags;';
+ let areaData=null,areaError=null;
+ try{areaData=await queryOverpass(areaQuery);}catch(e){areaError=e;}
+ if(areaData){
+  const areas=(areaData.elements||[]).filter(x=>x.type==='area');
+  const lake=areas.find(x=>isLakeWaterTags(x.tags||{}));
+  if(lake)return {type:'lake',name:lake.tags.name||lake.tags['name:tr']||null,confidence:'high',source:'OpenStreetMap alan eşleşmesi'};
+  const sea=areas.find(x=>isSeaWaterTags(x.tags||{}));
+  if(sea)return {type:'sea',name:sea.tags.name||sea.tags['name:tr']||null,confidence:'high',source:'OpenStreetMap alan eşleşmesi'};
+ }
+ // Fallback: small lake shoreline search plus a bounded coastline search.
+ const nearbyQuery='[out:json][timeout:18];(way(around:250,'+point+')[natural=water];way(around:250,'+point+')[landuse=reservoir];way(around:250,'+point+')[water~"^(lake|reservoir|pond)$"];way(around:30000,'+point+')[natural=coastline];);out geom tags;';
+ const nearby=await queryOverpass(nearbyQuery);
+ const ways=(nearby.elements||[]).filter(x=>x.type==='way'&&x.geometry?.length>1);
+ for(const way of ways){
+  const tags=way.tags||{},ring=way.geometry||{};
+  if(!isLakeWaterTags(tags))continue;
+  const closed=ring.length>3&&Math.abs(ring[0].lat-ring[ring.length-1].lat)<0.00001&&Math.abs(ring[0].lon-ring[ring.length-1].lon)<0.00001;
+  if(closed&&(pointInRing(lat,lon,ring)||pointToRingDistance(lat,lon,ring)<=100))
+   return {type:'lake',name:tags.name||tags['name:tr']||null,confidence:'high',source:'Göl kıyı geometrisi'};
  }
  const coast=ways.filter(x=>x.tags?.natural==='coastline');
  const nearest=nearestCoastSide(lat,lon,coast);
- // Coastline ways are directed with land on their left and sea on their right.
- // A 100 km search supports offshore taps while still requiring coastline evidence.
- if(nearest&&nearest.dist<100000)return {type:nearest.cross<0?'sea':'land',distance:nearest.dist};
- return {type:'land'};
+ if(nearest&&nearest.dist<=30000){
+  if(nearest.cross<0)return {type:'sea',name:null,distance:nearest.dist,confidence:nearest.dist<5000?'high':'medium',source:'Kıyı çizgisi yön analizi'};
+  if(nearest.dist<5000)return {type:'land',distance:nearest.dist,confidence:'high',source:'Kıyı çizgisi yön analizi'};
+ }
+ // A successful but inconclusive response is not proof of land.
+ if(!areaData&&areaError)throw areaError;
+ return {type:'unknown',confidence:'low',source:'Yeterli harita kanıtı bulunamadı'};
 }
 function lakeForName(name){
  if(!name)return null;const n=name.toLocaleLowerCase('tr-TR');
@@ -248,6 +287,11 @@ async function loadMapInsight(a,b){
  try{
   const water=await classifyMapWater(a,b);if(seqId!==insightSeq)return;
   panel.dataset.waterType=water.type;
+  if(water.type==='unknown'){
+   panel.hidden=false;$('map-region').textContent='Su türü için yeterli harita kanıtı yok';
+   $('map-fish-list').replaceChildren(safeText('p','Bu noktada deniz veya göl verisi henüz doğrulanamadı. Başka bir harita veri kaynağı denenebilir; doğrulanmayan balık türleri gösterilmiyor.','map-insight-note'));
+   $('map-hotspots').replaceChildren();mapInsightStatus('Konum analizi tamamlandı ancak güvenilir su alanı eşleşmesi bulunamadı.');return;
+  }
   if(water.type==='land'){
    panel.hidden=true;mapInsightStatus('Kara parçası: balık ve mera bilgisi gösterilmedi.');
    $('map-status').textContent='Kara alanı seçildi. Balık bilgisi için denize veya göle dokun.';
@@ -270,7 +314,14 @@ async function loadMapInsight(a,b){
   renderSeaFish(region);
   mapInsightStatus(monthNames[new Date().getMonth()]+' ayı için mevsimsel yoğunluk listesi. Bölgesel değişkenlik gösterir; canlı balık tespiti veya av garantisi değildir.');
   const query='[out:json][timeout:18];(node(around:6500,'+a+','+b+')[man_made~"^(pier|jetty|breakwater|groyne)$"];way(around:6500,'+a+','+b+')[man_made~"^(pier|jetty|breakwater|groyne)$"];node(around:6500,'+a+','+b+')[natural~"^(reef|rock)$"];way(around:6500,'+a+','+b+')[natural~"^(reef|rock)$"];node(around:6500,'+a+','+b+')[leisure=marina];way(around:6500,'+a+','+b+')[leisure=marina];node(around:6500,'+a+','+b+')[harbour=yes];way(around:6500,'+a+','+b+')[harbour=yes];);out center tags;';
-  const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query));if(seqId!==insightSeq)return;
+  let data;
+  try{data=await queryOverpass(query);}
+  catch(error){
+   if(seqId!==insightSeq)return;
+   $('map-hotspots').replaceChildren(safeText('p','Su alanı belirlendi; ancak yakın mera yapıları şu anda harita servisinden alınamadı.','map-insight-note'));
+   mapInsightStatus('Su türü analizi tamamlandı. Mera noktaları servisi geçici olarak yanıt vermedi.');return;
+  }
+  if(seqId!==insightSeq)return;
   const candidates=(data.elements||[]).map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;const feature=scoreShoreFeature(x.tags||{});if(!feature)return null;const distance=distanceKm(a,b,lat,lon);return {...feature,lat,lon,distance}}).filter(x=>x&&x.distance<6.5).sort((x,y)=>(y.score-y.distance*2)-(x.score-x.distance*2)).slice(0,5);
   insightLayer=L.layerGroup().addTo(map);const list=$('map-hotspots');list.replaceChildren();
   if(!candidates.length)list.append(safeText('p','Yakın çevrede OpenStreetMap üzerinde kayıtlı kıyı yapısı bulunamadı. Veri eksik olabilir.','map-insight-note'));
