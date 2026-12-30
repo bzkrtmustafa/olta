@@ -79,11 +79,14 @@ function renderConditions(){
  renderHourly();renderSafety();renderTackle();
 }
 function nearestHour(times){let best=0,dist=Infinity;times.forEach((t,i)=>{const d=Math.abs(new Date(t).getTime()-Date.now());if(d<dist){dist=d;best=i}});return best}
+function moonPhase(date){const cycle=29.530588853,epoch=Date.UTC(2000,0,6,18,14),days=(date.getTime()-epoch)/86400000,age=((days%cycle)+cycle)%cycle;if(age<1.85||age>27.68)return 'Yeniay';if(age<5.54)return 'Hilal';if(age<9.23)return 'İlk dördün';if(age<12.92)return 'Şişkin ay';if(age<16.61)return 'Dolunay';if(age<20.30)return 'Küçülen şişkin ay';if(age<23.99)return 'Son dördün';return 'Küçülen hilal'}
 function renderHourly(){
  const h=forecast?.hourly,m=marine?.hourly;if(!h?.time)return;
  const host=$('hourly');host.replaceChildren();const start=nearestHour(h.time),end=Math.min(start+24,h.time.length);
  for(let i=start;i<end;i++){const e=document.createElement('div');e.className='hour';const t=document.createElement('small');t.textContent=localTime(h.time[i]);const bar=document.createElement('div');bar.className='windbar';bar.style.height=Math.max(8,Math.min(70,Number(h.wind_speed_10m[i]||0)*2))+'px';const v=document.createElement('b');v.textContent=Math.round(h.wind_speed_10m[i]||0)+' km/sa';const wave=document.createElement('span');wave.textContent=m?.wave_height?.[i]==null?'Dalga —':'Dalga '+fmt(m.wave_height[i])+' m';e.append(t,bar,v,wave);host.append(e)}
- const sunrise=forecast.daily?.sunrise?.[0],sunset=forecast.daily?.sunset?.[0];$('sun-times').textContent='Gün doğumu '+(sunrise?localTime(sunrise):'—')+' • Gün batımı '+(sunset?localTime(sunset):'—');
+ const sunrise=forecast.daily?.sunrise?.[0],sunset=forecast.daily?.sunset?.[0],moon=moonPhase(new Date());
+ const calmer=[];for(let i=start;i<end;i++){const wind=Number(h.wind_speed_10m?.[i]||0),wave=Number(m?.wave_height?.[i]||0);calmer.push({time:h.time[i],score:wind+wave*10})}calmer.sort((a,b)=>a.score-b.score);
+ $('sun-times').textContent='Gün doğumu '+(sunrise?localTime(sunrise):'—')+' • Gün batımı '+(sunset?localTime(sunset):'—')+' • Yaklaşık ay evresi: '+moon+'. Modelde daha sakin saat: '+(calmer[0]?localTime(calmer[0].time):'—')+'. Bu, balık aktivitesi tahmini değildir.';
 }
 function renderSafety(){
  const c=forecast?.current||{},m=marine?.current||[],alerts=[];
