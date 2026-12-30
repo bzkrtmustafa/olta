@@ -93,6 +93,20 @@ if(f.latin==='Trachurus trachurus'){
 const image=await fileInfo('Jurel (Trachurus trachurus), Parque natural de la Arrábida, Portugal, 2023-07-28, DD 43.jpg');
 if(image)return{...image,credit:'Fotoğraf: Diego Delso (delso.photo) · CC BY-SA 4.0 · Wikimedia Commons'};
 }
+// Preferirajte provjerene fotografije točno identificirane vrste iz Wikimedia Commonsa.
+const curated={
+'Palamut':'Sarda sarda NJ.jpg',
+'Levrek':'Dicentrarchus labrax.jpeg',
+'Akya':'Carangidae Lichia amia 1.1.jpg',
+'Lagos (Eşkina türleri)':'Epinephelus aeneus.jpg',
+'Sinagrit':'Dentex dentex, from the side.jpg',
+'Tekir':'Mullus surmuletus.jpg',
+'Sarıkuyruk (balık)':'Seriola dumerili Faial 2018.jpg'
+};
+if(curated[f.name]){
+const image=await fileInfo(curated[f.name]);
+if(image)return image;
+}
 // First use the lead photograph of the exact species article, but only when the file is hosted on Commons.
 for(const lang of ['tr','en']){
 for(const title of [...new Set([f.wiki,f.latin].filter(Boolean))]){
