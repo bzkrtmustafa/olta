@@ -19,7 +19,7 @@ assert.ok(app.includes('navigator.geolocation'));
 assert.ok(app.includes('localStorage'));
 assert.ok(app.includes('function initMap'));
 assert.ok(app.includes('function renderCatches'));
-assert.ok(sw.includes('cache.addAll(CORE)'));
+assert.ok(sw.includes('addAll(CORE)'));
 assert.equal(manifest.display,'standalone');
 assert.match(manifest.name,/YOLTA/i);
 console.log('YOLTA smoke tests passed.');
