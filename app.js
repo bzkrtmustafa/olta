@@ -101,7 +101,7 @@ const curated={
 'Lagos (Eşkina türleri)':'Epinephelus aeneus.jpg',
 'Sinagrit':'Dentex dentex, from the side.jpg',
 'Tekir':'Mullus surmuletus.jpg',
-'Sarıkuyruk (balık)':'Seriola dumerili Faial 2018.jpg'
+'Sarıkuyruk':'Seriola dumerili Faial 2018.jpg'
 };
 if(curated[f.name]){
 const image=await fileInfo(curated[f.name]);
