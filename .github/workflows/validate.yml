@@ -6,7 +6,7 @@ on:
     branches: [main]
 jobs:
   static:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +22,7 @@ jobs:
           node --input-type=commonjs -e "new Function(require('fs').readFileSync('worker.js','utf8').replace('export default','const worker ='));"
       - run: node tests/smoke.mjs
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +32,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm test
   live-providers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
