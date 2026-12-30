@@ -183,7 +183,7 @@ function nearestCoastSide(lat,lon,ways){
  return best;
 }
 async function classifyMapWater(lat,lon){
- const q='[out:json][timeout:25];is_in('+lat+','+lon+')->.inside;area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond)$"];out tags center;way(around:100,'+lat+','+lon+')[natural=water];way(around:100,'+lat+','+lon+')[landuse=reservoir];way(around:100,'+lat+','+lon+')[water~"^(lake|reservoir|pond)$"];out geom tags;way(around:20000,'+lat+','+lon+')[natural=coastline];out geom;';
+ const q='[out:json][timeout:25];is_in('+lat+','+lon+')->.inside;(area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond|sea|ocean)$"];);out tags center;way(around:100,'+lat+','+lon+')[natural=water];way(around:100,'+lat+','+lon+')[landuse=reservoir];way(around:100,'+lat+','+lon+')[water~"^(lake|reservoir|pond)$"];out geom tags;way(around:20000,'+lat+','+lon+')[natural=coastline];out geom;';
  const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
  const areas=(data.elements||[]).filter(x=>x.type==='area');
  const lakeArea=areas.find(x=>{const t=x.tags||{},w=t.water||'',name=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return ['lake','reservoir','pond'].includes(w)||(t.natural==='water'&&!w&&!/(deniz|sea|ocean)/.test(name));});
