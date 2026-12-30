@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test('YOLTA renders its dashboard and five accessible icon navigation tabs', async ({ page }) => {
+test('YOLTA renders its dashboard and six accessible icon navigation tabs', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('h1').first()).toContainText('Merhaba');
 
@@ -8,6 +8,7 @@ test('YOLTA renders its dashboard and five accessible icon navigation tabs', asy
     ['home', 'Ana sayfa'],
     ['weather', 'Hava'],
     ['map', 'Harita'],
+    ['encyclopedia', 'Balık Ansiklopedisi'],
     ['ai', 'YOLTA AI'],
     ['journal', 'Günlük'],
   ];
@@ -46,4 +47,17 @@ test('map screen opens with a visible map surface and status', async ({ page }) 
   await expect(page.locator('#map-status')).toBeVisible();
   const mapHeight = await page.locator('#map').evaluate(el => el.getBoundingClientRect().height);
   expect(mapHeight).toBeGreaterThanOrEqual(280);
+});
+
+
+test('fish encyclopedia separates freshwater and sea fish and shows legal status', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-screen="encyclopedia"]').click();
+  await expect(page.locator('#s-encyclopedia')).toBeVisible();
+  await expect(page.locator('#fish-list')).toContainText('Sazan');
+  await expect(page.locator('#fish-list')).toContainText('Av serbest');
+  await page.locator('[data-fish-type="sea"]').click();
+  await expect(page.locator('#fish-list')).toContainText('Levrek');
+  await expect(page.locator('#fish-list')).toContainText('Orfoz');
+  await expect(page.locator('#fish-list')).toContainText('Av yasağı var');
 });
