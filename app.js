@@ -124,15 +124,36 @@ fishImageCache.set(f.latin,task);return task
 }function renderFishCatalog(){const host=$('fish-list');if(!host)return;const q=$('fish-search').value.trim().toLocaleLowerCase('tr-TR');const items=fishCatalog.filter(f=>{const banned=fishIsBanned(f);return f.type===fishType&&(fishStatusFilter==='all'||(fishStatusFilter==='banned'&&banned)||(fishStatusFilter==='allowed'&&!banned))&&(!q||(f.name+' '+f.latin).toLocaleLowerCase('tr-TR').includes(q))});host.replaceChildren();if(!items.length){const e=document.createElement('div');e.className='fish-empty';e.textContent='Bu filtre ve aramayla eşleşen tür bulunamadı.';host.append(e);return}items.forEach(f=>{const banned=fishIsBanned(f),card=document.createElement('article');card.className='fish-card';const photo=document.createElement('div');photo.className='fish-photo';photo.textContent='🐟';const info=document.createElement('div');info.className='fish-info';const title=document.createElement('h3');title.textContent=f.name;const latin=document.createElement('div');latin.className='fish-latin';latin.textContent=f.latin;const status=document.createElement('div');status.className='fish-status '+(banned?'banned':'allowed');status.textContent=banned?'Av yasağı var':'Av serbest';const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Balık bilgileri';const facts=document.createElement('div');facts.className='fish-facts';const rows=[['Doğal besinleri',f.food],['Oltada tercih edilen yem',f.bait],['Yumurtlama dönemi',f.spawn],['Ortalama yetişkin boyu',f.adult],['Yasal asgari boy',f.size],['Alıkonulabilir miktar',f.bag],['Yaşam alanı',f.habitat]];rows.forEach(([k,v])=>{const p=document.createElement('div'),strong=document.createElement('b');strong.textContent=k+': ';p.append(strong,document.createTextNode(v));facts.append(p)});if(f.protected){const p=document.createElement('p');p.textContent='Bu tür tamamen koruma altındadır. Hedef alınamaz ve alıkonulamaz.';facts.append(p)}if(f.harmful){const p=document.createElement('p');p.textContent='Ekolojik açıdan zararlı türdür. Canlı yem olarak kullanılması ve başka içsuya taşınması yasaktır.';facts.append(p)}if(f.regional&&!$('fish-province').value){const p=document.createElement('p');p.textContent='Bölgesel içsu yasağı için avlanacağın ili seç. İl seçilmediğinde kapalı sezon ihtimali nedeniyle uyarı gösterilir.';facts.append(p)}summary.append();details.append(summary,facts);info.append(title,latin,status,details);card.append(photo,info);host.append(card);loadFishImage(f).then(data=>{if(!data||!photo.isConnected)return;const img=document.createElement('img');img.loading='lazy';img.alt=f.name+' — yandan doğal görünüm';img.src=data.src;img.onerror=()=>{img.remove();photo.textContent='🐟'};const credit=document.createElement('a');credit.className='fish-photo-credit';credit.href=data.page;credit.target='_blank';credit.rel='noopener';credit.textContent=data.credit||'Fotoğraf: Wikimedia Commons';photo.textContent='';photo.append(img,credit)});});}document.querySelectorAll('[data-fish-type]').forEach(btn=>btn.addEventListener('click',()=>{fishType=btn.dataset.fishType;document.querySelectorAll('[data-fish-type]').forEach(x=>{x.classList.toggle('active',x===btn);x.setAttribute('aria-selected',String(x===btn))});renderFishCatalog()}));document.querySelectorAll('[data-fish-status]').forEach(btn=>btn.addEventListener('click',()=>{fishStatusFilter=btn.dataset.fishStatus;document.querySelectorAll('[data-fish-status]').forEach(x=>{x.classList.toggle('active',x===btn);x.setAttribute('aria-pressed',String(x===btn))});renderFishCatalog()}));$('fish-search').addEventListener('input',renderFishCatalog);$('fish-province').addEventListener('change',renderFishCatalog);$('forest-water').addEventListener('change',renderFishCatalog);$('river-water').addEventListener('change',renderFishCatalog);function screen(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id==='s-'+id));document.querySelectorAll('[data-screen]').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));if(id==='map')setTimeout(initMap,100);if(id==='journal')renderCatches();if(id==='encyclopedia')renderFishCatalog()}document.querySelectorAll('[data-screen]').forEach(x=>x.onclick=()=>screen(x.dataset.screen));document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>screen(x.dataset.go));$('today').textContent=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short',weekday:'short'}).format(new Date());function mapStatus(message){const el=$('map-status');if(el)el.textContent=message}
 function loadLeaflet(){if(window.L)return Promise.resolve();if(leafletLoading)return leafletLoading;mapStatus('Harita kütüphanesi yükleniyor…');leafletLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';script.onload=()=>window.L?resolve():reject(Error('Leaflet yüklenemedi'));script.onerror=()=>reject(Error('Harita kütüphanesine ulaşılamadı'));document.head.append(script)});return leafletLoading}
 function setMapMode(mode){if(!map)return;mapMode=mode;const satellite=mode==='satellite';if(satellite){if(standardLayer&&map.hasLayer(standardLayer))map.removeLayer(standardLayer);if(imageryLayer&&!map.hasLayer(imageryLayer))imageryLayer.addTo(map);if(labelsLayer&&!map.hasLayer(labelsLayer))labelsLayer.addTo(map);$('map-style').textContent='▧';$('map-style').setAttribute('aria-label','Standart haritaya geç');$('map-mode-label').textContent='UYDU GÖRÜNÜMÜ'}else{if(imageryLayer&&map.hasLayer(imageryLayer))map.removeLayer(imageryLayer);if(labelsLayer&&map.hasLayer(labelsLayer))map.removeLayer(labelsLayer);if(standardLayer&&!map.hasLayer(standardLayer))standardLayer.addTo(map);$('map-style').textContent='◈';$('map-style').setAttribute('aria-label','Uydu görünümüne geç');$('map-mode-label').textContent='STANDART HARİTA'}mapStatus(satellite?'Uydu görüntüsü açık.':'Standart harita açık.')}
-function initMap(){if(map){setTimeout(()=>map.invalidateSize(),80);return}if(!window.L){loadLeaflet().then(initMap).catch(()=>mapStatus('Harita servisi yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.'));return}const host=$('map');if(!host)return;mapStatus('Uydu görüntüsü yükleniyor…');map=L.map(host,{zoomControl:false,scrollWheelZoom:true,tap:true}).setView([39,35],5);imageryLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});labelsLayer=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:.95,attribution:'Labels © Esri, HERE, Garmin, © OpenStreetMap contributors'});standardLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'});imageryLayer.on('tileload',()=>mapStatus('Uydu görüntüsü hazır. Bir noktaya dokunarak mera seçebilirsin.'));let tileErrors=0;imageryLayer.on('tileerror',()=>{tileErrors++;if(tileErrors>=4&&!tileFallbackUsed){tileFallbackUsed=true;mapStatus('Uydu servisi yanıt vermedi; standart harita açılıyor…');setMapMode('standard')}});imageryLayer.addTo(map);labelsLayer.addTo(map);map.on('click',e=>{select(e.latlng.lat,e.latlng.lng);loadMapInsight(e.latlng.lat,e.latlng.lng)});if(point){map.setView([point.lat,point.lon],11);marker(point.lat,point.lon)}requestAnimationFrame(()=>map.invalidateSize());setTimeout(()=>map&&map.invalidateSize(),350)}
+function initMap(){if(map){setTimeout(()=>map.invalidateSize(),80);return}if(!window.L){loadLeaflet().then(initMap).catch(()=>mapStatus('Harita servisi yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.'));return}const host=$('map');if(!host)return;mapStatus('Uydu görüntüsü yükleniyor…');map=L.map(host,{zoomControl:false,scrollWheelZoom:true,tap:true}).setView([39,35],5);imageryLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});labelsLayer=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:.95,attribution:'Labels © Esri, HERE, Garmin, © OpenStreetMap contributors'});standardLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'});imageryLayer.on('tileload',()=>mapStatus('Uydu görüntüsü hazır. Bir noktaya dokunarak mera seçebilirsin.'));let tileErrors=0;imageryLayer.on('tileerror',()=>{tileErrors++;if(tileErrors>=4&&!tileFallbackUsed){tileFallbackUsed=true;mapStatus('Uydu servisi yanıt vermedi; standart harita açılıyor…');setMapMode('standard')}});imageryLayer.addTo(map);labelsLayer.addTo(map);map.on('click',e=>{loadMapInsight(e.latlng.lat,e.latlng.lng).then(()=>{if(!$('map-insight').hidden||$('map-insight').dataset.waterType==='sea'||$('map-insight').dataset.waterType==='lake')select(e.latlng.lat,e.latlng.lng)})});if(point){map.setView([point.lat,point.lon],11);marker(point.lat,point.lon)}requestAnimationFrame(()=>map.invalidateSize());setTimeout(()=>map&&map.invalidateSize(),350)}
 
 let insightLayer=null,insightSeq=0;
 const regionalFish={
-'Marmara':['Levrek','Lüfer','Çipura','İstavrit','Palamut','Barbunya','Kalkan','Karagöz','Akya','Minekop','Sargos','Sinagrit','Tekir','Mezgit','Uskumru','Sarıkuyruk'],
-'Karadeniz':['Levrek','Lüfer','İstavrit','Palamut','Barbunya','Kalkan','Mezgit','Uskumru'],
-'Ege':['Levrek','Lüfer','Çipura','İstavrit','Palamut','Barbunya','Karagöz','Akya','Lagos (Eşkina türleri)','Minekop','Sargos','Sinagrit','Tekir','Sarıkuyruk','Mezgit','Uskumru','Lambuka'],
-'Akdeniz':['Levrek','Çipura','Barbunya','Karagöz','Akya','Lagos (Eşkina türleri)','Minekop','Sargos','Sinagrit','Tekir','Sarıkuyruk','Lambuka','İstavrit']
+'Marmara':['Levrek','Lüfer','Çipura','İstavrit','Palamut','Barbunya','Kalkan','Karagöz','Akya','Minekop','Sargos','Sinagrit','Tekir','Mezgit','Uskumru','Sarıkuyruk','Hamsi','Sardalya'],
+'Karadeniz':['Levrek','Lüfer','İstavrit','Palamut','Barbunya','Kalkan','Mezgit','Uskumru','Hamsi','Sardalya'],
+'Ege':['Levrek','Lüfer','Çipura','İstavrit','Palamut','Barbunya','Karagöz','Akya','Lagos (Eşkina türleri)','Minekop','Sargos','Sinagrit','Tekir','Sarıkuyruk','Mezgit','Uskumru','Lambuka','Sardalya'],
+'Akdeniz':['Levrek','Çipura','Barbunya','Karagöz','Akya','Lagos (Eşkina türleri)','Minekop','Sargos','Sinagrit','Tekir','Sarıkuyruk','Lambuka','İstavrit','Sardalya']
 };
+// Aylar, Tarım ve Orman Bakanlığı mevsimlik balık rehberi ile bölgesel av dönemi raporlarının
+// genel mevsimsel yoğunluk göstergeleridir; canlı balık tespiti veya av garantisi değildir.
+const seaSeasonMonths={
+'Hamsi':[11,12,1,2],'Kefal':[10,11,12,1,2,3,4],'Sardalya':[7,8,9],
+'İstavrit':[10,11,12,1,2,3],'Lüfer':[9,10,11,12,1],'Palamut':[9,10,11,12],
+'Uskumru':[9,10,11,4,5,6,7,8],'Levrek':[2,3,4,5],'Mezgit':[2,3,4,5],
+'Barbunya':[5,8,9,10],'Tekir':[9,10,12],'Çipura':[7,8,9,10,11],
+'Karagöz':[9,10,11,12,1,2,3,4],'Sargos':[9,10,11,3,4,5],
+'Sinagrit':[6,7,8,9],'Minekop':[5,6,7,8,9,10,11],
+'Kalkan':[2,3,4,5],'Kolyoz':[2,3,4,5,9,10,11],
+'Palamut':[9,10,11,12],'Akya':[5,6,7,8,9],'Lagos (Eşkina türleri)':[4,5,6,7,8,9],
+'Sarıkuyruk':[5,6,7,8,9,10],'Lambuka':[7,8,9,10,11]
+};
+const lakeCatalog=[
+ {name:'Sapanca Gölü',aliases:['sapanca'],fish:['Sazan','Kızılgöz','Kızılkanat','Tahta balığı','Kadife','Eğrez','Kaya balığı','Tatlısu kefali','Alabalık','Tatlısu yılan balığı','Taş yiyen balık']},
+ {name:'İznik Gölü',aliases:['iznik'],fish:['Yayın','Aynalı sazan','Tatlısu levreği','Gümüş balığı','Kızılkanat','İnci balığı','Noktalı inci balığı','Bıyıklı','Tatlısu kefali','Çöpçü balığı']},
+ {name:'Eğirdir Gölü',aliases:['eğirdir','egirdir'],fish:['Sazan','Çim sazanı','Sudak','Eğrez','Gümüş balığı']},
+ {name:'Beyşehir Gölü',aliases:['beyşehir','beysehir'],fish:['Sazan','Levrek','Kadife','Akbalık','Aynalı sazan','Beyşehir sirazı','Kababurun balığı','Beyşehir yağbalığı']},
+ {name:'Manyas (Kuş) Gölü',aliases:['manyas','kuş gölü','kus golu'],fish:['Sazan','Yayın','Turna','Tatlısu kefali','Filise','Gümüş balığı','Havuz balığı','Tatlısu kolyosu','Kızılkanat','Kayabalığı']}
+];
+const monthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 function seaRegion(a,b){
  if(a>=40.35&&a<=41.25&&b>=26.2&&b<=30.6)return 'Marmara';
  if(a>=41&&a<=47.5&&b>=27&&b<=42.5)return 'Karadeniz';
@@ -143,12 +164,59 @@ function seaRegion(a,b){
 function mapInsightStatus(s){const el=$('map-insight-status');if(el)el.textContent=s}
 function distanceKm(a,b,c,d){const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,z=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 6371*2*Math.asin(Math.sqrt(z))}
 function safeText(tag,txt,cls){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;return e}
-function showMapFish(region){
- const host=$('map-fish-list');if(!host)return;host.replaceChildren();
+function pointInRing(lat,lon,ring){
+ let inside=false;
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const yi=ring[i].lat,xi=ring[i].lon,yj=ring[j].lat,xj=ring[j].lon;
+  if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside;
+ }
+ return inside;
+}
+function nearestCoastSide(lat,lon,ways){
+ const scaleX=111320*Math.cos(lat*Math.PI/180),scaleY=111320;let best=null;
+ for(const way of ways){const g=way.geometry||[];for(let i=1;i<g.length;i++){
+  const p=g[i-1],q=g[i],ax=(p.lon-lon)*scaleX,ay=(p.lat-lat)*scaleY,bx=(q.lon-lon)*scaleX,by=(q.lat-lat)*scaleY;
+  const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;if(!l2)continue;
+  const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)),px=ax+t*dx,py=ay+t*dy,dist=Math.hypot(px,py);
+  if(!best||dist<best.dist){const cross=dx*(-ay)-dy*(-ax);best={dist,cross};}
+ }}
+ return best;
+}
+async function classifyMapWater(lat,lon){
+ const q='[out:json][timeout:25];is_in('+lat+','+lon+')->.inside;area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond)$"];out tags center;way(around:100,'+lat+','+lon+')[natural=water];way(around:100,'+lat+','+lon+')[landuse=reservoir];way(around:100,'+lat+','+lon+')[water~"^(lake|reservoir|pond)$"];out geom tags;way(around:20000,'+lat+','+lon+')[natural=coastline];out geom;';
+ const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+ const areas=(data.elements||[]).filter(x=>x.type==='area');
+ const lakeArea=areas.find(x=>x.tags&&(x.tags.water==='lake'||x.tags.water==='reservoir'||x.tags.water==='pond'||x.tags.natural==='water'));
+ if(lakeArea)return {type:'lake',name:lakeArea.tags.name||lakeArea.tags['name:tr']||null,tags:lakeArea.tags};
+ const ways=(data.elements||[]).filter(x=>x.type==='way');
+ for(const w of ways){
+  const t=w.tags||{},g=w.geometry||[];
+  if(!g.length)continue;
+  const isLake=(t.natural==='water'||t.landuse==='reservoir'||['lake','reservoir','pond'].includes(t.water));
+  if(!isLake)continue;
+  const closed=g.length>3&&Math.abs(g[0].lat-g[g.length-1].lat)<0.00001&&Math.abs(g[0].lon-g[g.length-1].lon)<0.00001;
+  if(closed&&pointInRing(lat,lon,g))return {type:'lake',name:t.name||t['name:tr']||null,tags:t};
+ }
+ const coasts=ways.filter(x=>x.tags?.natural==='coastline'&&x.geometry?.length>1);
+ const nearest=nearestCoastSide(lat,lon,coasts);
+ if(nearest&&nearest.dist<20000)return {type:nearest.cross>0?'sea':'land',distance:nearest.dist};
+ return {type:'land'};
+}
+function lakeForName(name){
+ if(!name)return null;const n=name.toLocaleLowerCase('tr-TR');
+ return lakeCatalog.find(l=>l.aliases.some(a=>n.includes(a)))||null;
+}
+function renderLakeFish(lake){
+ const host=$('map-fish-list');host.replaceChildren();
+ lake.fish.forEach(name=>{const d=document.createElement('div');d.className='map-fish-item';d.append(safeText('b',name),safeText('span','Bu gölde kayıtlı tür'));host.append(d)});
+}
+function renderSeaFish(region){
+ const host=$('map-fish-list');host.replaceChildren();
+ const month=new Date().getMonth()+1;
  const names=regionalFish[region]||[];
- const rows=names.map(n=>fishCatalog.find(f=>f.type==='sea'&&f.name===n)).filter(Boolean);
- if(!rows.length){host.textContent='Bu bölge için doğrulanmış tür eşleştirmesi bulunamadı.';return}
- rows.forEach(f=>{const d=document.createElement('div');d.className='map-fish-item';d.append(safeText('b',f.name),safeText('span',f.habitat));host.append(d)});
+ const rows=names.map(name=>({name,months:seaSeasonMonths[name]||[]})).filter(x=>x.months.includes(month));
+ if(!rows.length){host.append(safeText('p','Bu ay için bölgesel mevsim takviminde eşleşen tür bulunamadı.','map-insight-note'));return}
+ rows.forEach(x=>{const d=document.createElement('div');d.className='map-fish-item';d.append(safeText('b',x.name),safeText('span','Mevsimsel dönem: '+x.months.map(m=>monthNames[m-1]).join(', ')));host.append(d)});
 }
 function scoreShoreFeature(tags){
  if(tags.man_made==='breakwater'||tags.man_made==='groyne')return {score:94,label:tags.man_made==='groyne'?'Mahmuz / akıntı kırılması':'Dalgakıran ucu',reason:'Akıntı ve yem balığı hareketi için yapı kaynaklı habitat çeşitliliği.'};
@@ -159,34 +227,40 @@ function scoreShoreFeature(tags){
  return null;
 }
 async function loadMapInsight(a,b){
- const seqId=++insightSeq,region=seaRegion(a,b),panel=$('map-insight');if(!panel)return;
- panel.hidden=false;mapInsightStatus('Bölgesel türler ve kıyı yapıları analiz ediliyor…');
- $('map-region').textContent=region?region+' Denizi':'Bölge / su tipi doğrulanıyor';
- showMapFish(region);
+ const seqId=++insightSeq,panel=$('map-insight');if(!panel)return;
+ panel.hidden=false;mapInsightStatus('Dokunulan noktanın deniz, göl veya kara olduğu doğrulanıyor…');
+ $('map-region').textContent='Su kütlesi kontrol ediliyor';$('map-hotspots').replaceChildren();
  if(insightLayer){map.removeLayer(insightLayer);insightLayer=null}
- if(!region){
-  $('map-fish-list').replaceChildren(safeText('p','Bu koordinat Türkiye denizleri için tanımlı bölge sınırlarının dışında. Tatlı su türlerini ancak su kütlesi doğrulanırsa göstereceğiz.','map-insight-note'));
- }
  try{
+  const water=await classifyMapWater(a,b);if(seqId!==insightSeq)return;
+  panel.dataset.waterType=water.type;
+  if(water.type==='land'){
+   panel.hidden=true;mapInsightStatus('Kara parçası: balık ve mera bilgisi gösterilmedi.');
+   $('map-status').textContent='Kara alanı seçildi. Balık bilgisi için denize veya göle dokun.';
+   return;
+  }
+  if(water.type==='lake'){
+   const lake=lakeForName(water.name);
+   $('map-region').textContent=(water.name||'Doğrulanmış göl')+' · Tatlı su gölü';
+   if(lake){renderLakeFish(lake);mapInsightStatus('Göl türleri yayımlanmış göl faunası kayıtlarına dayanır. Her tür her noktada veya her mevsimde bulunmayabilir.');}
+   else{$('map-fish-list').replaceChildren(safeText('p','Göl su kütlesi doğrulandı; ancak bu göl için güvenilir tür listesi henüz eklenmedi.','map-insight-note'));mapInsightStatus('Göl tanındı; doğrulanmamış türleri tahmin ederek göstermiyoruz.');}
+   $('map-hotspots').replaceChildren(safeText('p','Göl içi kıyı merası önerileri bu sürümde gösterilmiyor.','map-insight-note'));
+   return;
+  }
+  if(water.type!=='sea'){
+   panel.hidden=true;mapInsightStatus('Su tipi kesinleştirilemedi; tahmini balık bilgisi gösterilmedi.');return;
+  }
+  const region=seaRegion(a,b);
+  if(!region){$('map-region').textContent='Deniz · Bölge eşleşmesi yok';$('map-fish-list').replaceChildren(safeText('p','Deniz olduğu doğrulandı; ancak bu koordinat için bölgesel tür takvimi tanımlı değil.','map-insight-note'));mapInsightStatus('Bölgesel tür verisi bulunamadı.');return}
+  $('map-region').textContent=region+' Denizi · Mevsim takvimi';
+  renderSeaFish(region);
+  mapInsightStatus(monthNames[new Date().getMonth()]+' ayı için mevsimsel yoğunluk listesi. Bölgesel değişkenlik gösterir; canlı balık tespiti veya av garantisi değildir.');
   const query='[out:json][timeout:18];(node(around:6500,'+a+','+b+')[man_made~"^(pier|jetty|breakwater|groyne)$"];way(around:6500,'+a+','+b+')[man_made~"^(pier|jetty|breakwater|groyne)$"];node(around:6500,'+a+','+b+')[natural~"^(reef|rock)$"];way(around:6500,'+a+','+b+')[natural~"^(reef|rock)$"];node(around:6500,'+a+','+b+')[leisure=marina];way(around:6500,'+a+','+b+')[leisure=marina];node(around:6500,'+a+','+b+')[harbour=yes];way(around:6500,'+a+','+b+')[harbour=yes];);out center tags;';
-  const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query));
-  if(seqId!==insightSeq)return;
-  const candidates=(data.elements||[]).map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;const feature=scoreShoreFeature(x.tags||{});if(!feature)return null;const distance=distanceKm(a,b,lat,lon);return {...feature,lat,lon,distance,tags:x.tags||{}}}).filter(x=>x&&x.distance<6.5).sort((x,y)=>(y.score-y.distance*2)-(x.score-x.distance*2)).slice(0,5);
-  if(insightLayer)map.removeLayer(insightLayer);insightLayer=L.layerGroup().addTo(map);
-  const list=$('map-hotspots');list.replaceChildren();
-  if(!candidates.length){list.append(safeText('p','Yakın çevrede OpenStreetMap üzerinde kayıtlı kıyı yapısı bulunamadı. Bu, meranın kötü olduğu anlamına gelmez; veri eksik olabilir.','map-insight-note'))}
-  candidates.forEach((p,i)=>{
-   const marker=L.circleMarker([p.lat,p.lon],{radius:9,weight:2,color:'#fff',fillColor:'#ff9f1c',fillOpacity:.95}).addTo(insightLayer);
-   marker.bindTooltip('YOLTA önerisi · '+(i+1)+' · '+p.label);
-   const item=document.createElement('button');item.type='button';item.className='map-hotspot';item.append(safeText('b',(i+1)+'. '+p.label),safeText('span',p.distance.toFixed(1)+' km · Habitat uyumu '+p.score+'/100'),safeText('small',p.reason));
-   item.onclick=()=>{map.setView([p.lat,p.lon],15);select(p.lat,p.lon,false);$('map-coords').textContent='Önerilen nokta · '+p.lat.toFixed(4)+', '+p.lon.toFixed(4)};
-   list.append(item);
-  });
-  if(seqId===insightSeq)mapInsightStatus('Tahmin; OpenStreetMap kıyı yapıları ve bölgesel habitat eşleşmesine dayanır. Balık varlığı veya av garantisi değildir.');
- }catch(e){
-  if(seqId!==insightSeq)return;
-  $('map-hotspots').replaceChildren(safeText('p','Kıyı yapısı verisi şu an alınamadı. Biraz sonra tekrar deneyebilirsin.','map-insight-note'));
-  mapInsightStatus('Tür eşleştirmesi bölgesel kayıtlara dayanır; mera servisine erişilemedi.');
- }
+  const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query));if(seqId!==insightSeq)return;
+  const candidates=(data.elements||[]).map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;const feature=scoreShoreFeature(x.tags||{});if(!feature)return null;const distance=distanceKm(a,b,lat,lon);return {...feature,lat,lon,distance}}).filter(x=>x&&x.distance<6.5).sort((x,y)=>(y.score-y.distance*2)-(x.score-x.distance*2)).slice(0,5);
+  insightLayer=L.layerGroup().addTo(map);const list=$('map-hotspots');list.replaceChildren();
+  if(!candidates.length)list.append(safeText('p','Yakın çevrede OpenStreetMap üzerinde kayıtlı kıyı yapısı bulunamadı. Veri eksik olabilir.','map-insight-note'));
+  candidates.forEach((p,i)=>{L.circleMarker([p.lat,p.lon],{radius:9,weight:2,color:'#fff',fillColor:'#ff9f1c',fillOpacity:.95}).addTo(insightLayer).bindTooltip('YOLTA önerisi · '+(i+1)+' · '+p.label);const item=document.createElement('button');item.type='button';item.className='map-hotspot';item.append(safeText('b',(i+1)+'. '+p.label),safeText('span',p.distance.toFixed(1)+' km · Habitat uyumu '+p.score+'/100'),safeText('small',p.reason));item.onclick=()=>{map.setView([p.lat,p.lon],15);select(p.lat,p.lon,false);$('map-coords').textContent='Önerilen nokta · '+p.lat.toFixed(4)+', '+p.lon.toFixed(4)};list.append(item)});
+ }catch(e){if(seqId!==insightSeq)return;panel.hidden=true;mapInsightStatus('Su türü servisi yanıt vermedi; yanlış sınıflandırmayı önlemek için sonuç gösterilmedi.');$('map-status').textContent='Su alanı doğrulanamadı. Biraz sonra yeniden dene.';}
 }
 function marker(a,b){if(!map)return;const i=L.divIcon({html:'<div style="width:18px;height:18px;border:4px solid white;background:#246bfd;border-radius:50%;box-shadow:0 2px 10px #1238"></div>',iconSize:[18,18],iconAnchor:[9,9]});if(pin)pin.setLatLng([a,b]);else pin=L.marker([a,b],{icon:i}).addTo(map)}async function select(a,b,load=true){point={lat:a,lon:b};write('point',point);$('point-label').textContent=a.toFixed(4)+', '+b.toFixed(4);$('location').textContent=$('home-location').textContent='Koordinatlar: '+a.toFixed(3)+', '+b.toFixed(3);marker(a,b);if(load)await getWeather(a,b)}function locate(){if(!navigator.geolocation)return toast('Konum desteklenmiyor.');navigator.geolocation.getCurrentPosition(p=>{const a=p.coords.latitude,b=p.coords.longitude;if(map)map.setView([a,b],12);select(a,b)},()=>toast('Konum alınamadı; haritadan nokta seç.'),{enableHighAccuracy:true,timeout:12000})}['locate','map-locate'].forEach(id=>$(id).onclick=locate);$('map-zoom-in').onclick=()=>map?map.zoomIn():toast('Harita henüz hazır değil.');$('map-style').onclick=()=>setMapMode(mapMode==='satellite'?'standard':'satellite');$('map-zoom-out').onclick=()=>map?map.zoomOut():toast('Harita henüz hazır değil.');async function json(u){const r=await fetch(u);if(!r.ok)throw Error('Servis yanıtı '+r.status);return r.json()}async function getWeather(a,b){const id=++seq;$('metrics').textContent='Veriler alınıyor…';const q='latitude='+a+'&longitude='+b+'&timezone=auto',urls=['https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&hourly=temperature_2m,wind_speed_10m,precipitation_probability&forecast_days=2','https://marine-api.open-meteo.com/v1/marine?'+q+'&current=wave_height,wave_direction,wave_period,sea_surface_temperature,ocean_current_velocity,ocean_current_direction&hourly=wave_height&forecast_days=2&cell_selection=sea'];const r=await Promise.allSettled(urls.map(json));if(id!==seq)return;if(r[0].status!=='fulfilled'){toast('Hava tahmini alınamadı.');return}forecast=r[0].value;marine=r[1].status==='fulfilled'?r[1].value:null;renderWeather()}const n=(x,d=0)=>x==null?'—':Number(x).toFixed(d),dir=x=>['K','KD','D','GD','G','GB','B','KB'][Math.round((Number(x)||0)/45)%8],time=x=>new Date(x).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});function renderWeather(){const c=forecast.current,m=marine?.current||{};$('temp').textContent=n(c.temperature_2m)+'°';$('humidity').textContent='Nem %'+n(c.relative_humidity_2m);$('wind').textContent=n(c.wind_speed_10m)+' km/sa';$('winddir').textContent=dir(c.wind_direction_10m)+' yönü';$('wave').textContent=m.wave_height==null?'—':n(m.wave_height,1)+' m';$('current').textContent=m.ocean_current_velocity==null?'—':n(m.ocean_current_velocity,1)+' km/sa';const vals=[['Hava',n(c.temperature_2m,1)+' °C','Nem %'+n(c.relative_humidity_2m)],['Rüzgâr',n(c.wind_speed_10m)+' km/sa',dir(c.wind_direction_10m)],['Hamle',n(c.wind_gusts_10m)+' km/sa',''],['Basınç',n(c.pressure_msl)+' hPa',''],['Dalga',m.wave_height==null?'Veri yok':n(m.wave_height,1)+' m',dir(m.wave_direction)],['Periyot',m.wave_period==null?'Veri yok':n(m.wave_period,1)+' sn',''],['Akıntı',m.ocean_current_velocity==null?'Veri yok':n(m.ocean_current_velocity,1)+' km/sa',dir(m.ocean_current_direction)],['Deniz suyu',m.sea_surface_temperature==null?'Veri yok':n(m.sea_surface_temperature,1)+' °C','']];$('metrics').replaceChildren(...vals.map(v=>{const e=document.createElement('div');e.className='metric';e.innerHTML='<small></small><b></b><small></small>';e.children[0].textContent=v[0];e.children[1].textContent=v[1];e.children[2].textContent=v[2];return e}));const h=forecast.hourly,host=$('hours');host.replaceChildren();for(let i=0;i<Math.min(24,h.time.length);i+=2){const e=document.createElement('div');e.className='hour';e.innerHTML='<small></small><b></b><small></small>';e.children[0].textContent=time(h.time[i]);e.children[1].textContent=n(h.temperature_2m[i])+'°';e.children[2].textContent='Rüzgâr '+n(h.wind_speed_10m[i]);host.append(e)}}$('refresh-weather').onclick=()=>point?getWeather(point.lat,point.lon):toast('Önce konum seç.');$('refresh').onclick=()=>point?getWeather(point.lat,point.lon):toast('Konum seçerek başla.');$('save-spot').onclick=()=>{if(!point)return toast('Haritadan nokta seç.');const name=prompt('Mera adı:');if(name===null)return;const a=read('spots',[]);a.unshift({name:name.trim()||'Adsız mera',...point,date:new Date().toISOString()});write('spots',a);renderSpots();toast('Mera kaydedildi.')};function renderSpots(){const a=read('spots',[]),h=$('spots');h.replaceChildren();if(!a.length){h.textContent='Henüz mera eklemedin.';return}a.forEach((s,i)=>{const d=document.createElement('div');d.className='item';const t=document.createElement('b'),p=document.createElement('p'),b=document.createElement('button');t.textContent=s.name;p.textContent=s.lat.toFixed(4)+', '+s.lon.toFixed(4);b.className='secondary';b.textContent='Haritada aç';b.onclick=()=>{screen('map');setTimeout(()=>{initMap();map.setView([s.lat,s.lon],13);marker(s.lat,s.lon)},100)};d.append(t,p,b);h.append(d)})}async function addCatch(){const name=$('fish').value.trim();if(!name)return toast('Balık türünü yaz.');const x={name,length:$('length').value,weight:$('weight').value,bait:$('bait').value,note:$('note').value,date:new Date().toISOString(),point};const f=$('photo').files[0];if(f){try{x.photo=await compress(f)}catch{toast('Fotoğraf okunamadı.')}}const a=read('catches',[]);a.unshift(x);if(write('catches',a)){['fish','length','weight','bait','note','photo'].forEach(i=>$(i).value='');renderCatches();toast('Av günlüğüne kaydedildi.')}}function compress(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);const c=document.createElement('canvas'),k=Math.min(1,800/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7))};im.onerror=no;im.src=u})}function renderCatches(){const a=read('catches',[]),h=$('catches'),r=$('recent');h.replaceChildren();r.replaceChildren();if(!a.length){h.textContent='Henüz kayıt yok.';r.textContent='İlk avını günlüğe ekle.';return}a.forEach((x,i)=>{const d=document.createElement('div');d.className='item';const t=document.createElement('b'),p=document.createElement('p'),del=document.createElement('button');t.textContent=x.name;p.textContent=[x.length&&x.length+' cm',x.weight&&x.weight+' kg',x.bait].filter(Boolean).join(' · ');del.className='secondary';del.textContent='Sil';del.onclick=()=>{const z=read('catches',[]);z.splice(i,1);write('catches',z);renderCatches()};d.append(t,p,del);h.append(d);if(i===0){const q=document.createElement('div');q.className='item';q.textContent=x.name+' · '+new Date(x.date).toLocaleDateString('tr-TR');r.append(q)}})}$('add').onclick=addCatch;$('backup').onclick=()=>{const blob=new Blob([JSON.stringify({spots:read('spots',[]),catches:read('catches',[]),date:new Date().toISOString()},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='yolta-yedek.json';a.click();URL.revokeObjectURL(u)};function answer(q){const s=q.toLocaleLowerCase('tr-TR'),key=Object.keys(tips).find(k=>s.includes(k));if(key)return tips[key];if(/hava|rüzgâr|dalga|deniz/.test(s))return forecast?'Seçili noktada hava '+n(forecast.current.temperature_2m)+' °C, rüzgâr '+n(forecast.current.wind_speed_10m)+' km/sa. Dalga: '+(marine?.current?.wave_height==null?'veri yok':n(marine.current.wave_height,1)+' m')+'. Model tahminini yerel gözlem ve resmî uyarılarla birlikte değerlendir.':'Hava verisini yorumlamam için önce Hava sekmesinden konum seç.';if(/takım|kamış|misina|yem/.test(s))return'Hedef tür, kıyı/tekne yöntemi ve derinlik takım seçimini değiştirir. Hangi balığı hedefliyorsun?';return'Hedef balığını ve avlanma şeklini (kıyı, tekne, göl veya akarsu) yaz; yem, takım ve yöntem konusunda yardımcı olayım.'}function send(q){q=q.trim();if(!q)return;const h=$('chat'),u=document.createElement('div'),a=document.createElement('div');u.className='bubble me';u.textContent=q;a.className='bubble';a.textContent=answer(q);h.append(u,a);$('question').value=''}$('ask').onclick=()=>send($('question').value);$('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(e.target.value)}};const guide=['Levrek','Lüfer','Çipura','İstavrit','Sazan','Palamut'];guide.forEach(k=>{const d=document.createElement('div');d.className='item';d.innerHTML='<b></b><p class="sub"></p>';d.children[0].textContent=k;d.children[1].textContent=tips[k.toLocaleLowerCase('tr-TR')];$('species').append(d)});renderSpots();renderCatches();if(point){$('location').textContent=$('home-location').textContent='Koordinatlar: '+point.lat.toFixed(3)+', '+point.lon.toFixed(3);getWeather(point.lat,point.lon)}if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
