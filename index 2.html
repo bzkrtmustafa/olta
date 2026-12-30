@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Olta">
+<title>Mustafa’nın Oltası</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap">
+<style>
+:root{color-scheme:light;--sea:#0d4f5c;--deep:#08323d;--foam:#eaf4f1;--card:#fff;--ink:#0c2a31;--float:#ff5a36;--line:#c5dcd7}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--foam:#061f26;--card:#0d313a;--ink:#e6f3f0;--line:#1e4a54}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--foam);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+header{background:linear-gradient(var(--sea),var(--deep));color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 18px 22px}
+.top{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:21px;margin:0}
+#photo{width:56px;height:56px;border-radius:50%;border:3px solid var(--float);object-fit:cover;background:#fff3;display:grid;place-items:center;cursor:pointer;overflow:hidden;font-size:12px}
+#photo img{width:100%;height:100%;object-fit:cover}
+#score{font-size:76px;font-weight:800;line-height:1;margin-top:16px}
+#verdict{font-size:19px}
+main{max-width:620px;margin:auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 30px)}
+h2{font-size:19px;margin:24px 0 8px}
+#map{height:300px;border-radius:18px;z-index:0}
+button,input{font:inherit;border-radius:12px;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--float);border:0;color:#201008;font-weight:800}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:18px;overflow:hidden;margin:0}
+dl div{background:var(--card);padding:12px}dt{font-size:13px;opacity:.75}dd{margin:0;font-size:20px;font-weight:800}
+.arrow{display:inline-block;color:var(--float)}
+#hours{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;height:120px}
+#hours div{flex:1;min-width:22px;text-align:center;font-size:11px}
+#hours i{display:block;background:var(--sea);border-radius:6px 6px 0 0}
+#hours .best i{background:var(--float)}
+li{margin:6px 0}ul{padding-left:20px}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><h1>Mustafa’nın Oltası</h1>
+  <label id="photo">Foto<input type="file" accept="image/*" hidden id="file"></label></div>
+ <div id="score">–</div>
+ <div id="verdict">Konumunu aç veya haritada avlanacağın yere dokun.</div>
+</header>
+<main>
+ <div class="row"><button id="gps">Konumumu bul</button></div>
+ <h2>Harita</h2><div id="map"></div>
+ <h2>Şu anki deniz ve hava</h2><dl id="now"></dl>
+ <h2>Önümüzdeki 24 saat</h2><div id="hours"></div>
+ <h2>Olta tavsiyesi</h2><ul id="tips"></ul>
+ <h2>Meralarım</h2>
+ <div class="row"><input id="spotName" placeholder="Mera adı"><button id="saveSpot">Bu noktayı kaydet</button></div>
+ <ul id="spots"></ul>
+ <h2>Av günlüğüm</h2>
+ <div class="row"><input id="fish" placeholder="Balık, yem, adet"><button id="saveCatch">Avı kaydet</button></div>
+ <ul id="log"></ul>
+ <p><small>Puan; rüzgâr, basınç ve gün doğumu/batımına dayalı bir tahmindir, balık garantisi değildir. Akıntı ve dalga verisi kıyıda hassas değildir, kayalıkta kendi gözüne güven. Avlanma yasaklarını ve boy limitlerini kontrol et.</small></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert('Kaydedilemedi: telefon hafızası izin vermiyor.')}};
+let pos,marker,map,req=0,summary='';
+const dirs=['Kuzey','Kuzeydoğu','Doğu','Güneydoğu','Güney','Güneybatı','Batı','Kuzeybatı'];
+const dir=d=>dirs[Math.round(d/45)%8];
+const arrow=d=>`<span class="arrow" style="transform:rotate(${d}deg)">↑</span>`;
+
+if(window.L){
+ map=L.map('map').setView([39.5,32],5);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+ map.on('click',e=>pick(e.latlng.lat,e.latlng.wrap().lng));
+}
+
+async function pick(lat,lon){
+ pos={lat,lon};const id=++req;
+ if(map){marker?marker.setLatLng([lat,lon]):marker=L.circleMarker([lat,lon],{radius:10,color:'#ff5a36',fillOpacity:.8}).addTo(map)}
+ $('verdict').textContent='Veriler alınıyor…';$('score').textContent='–';
+ $('now').innerHTML=$('hours').innerHTML=$('tips').innerHTML='';summary='';
+ const q=`latitude=${lat}&longitude=${lon}&timezone=auto`;
+ const load=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+ const [w,s]=await Promise.all([
+  load(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,wind_speed_10m,wind_direction_10m,pressure_msl&hourly=wind_speed_10m,pressure_msl&daily=sunrise,sunset&past_days=1&forecast_days=3`),
+  load(`https://marine-api.open-meteo.com/v1/marine?${q}&current=wave_height,sea_surface_temperature,ocean_current_velocity,ocean_current_direction`)]);
+ if(id!==req)return;
+ if(!w){$('verdict').textContent='Veri alınamadı. İnterneti kontrol edip haritaya tekrar dokun.';return}
+ render(w,s?.current||{});
+}
+
+function render(w,s){
+ const c=w.current,h=w.hourly;
+ const start=h.time.findIndex(t=>t.slice(0,13)===c.time.slice(0,13));
+ const sun=[...w.daily.sunrise,...w.daily.sunset].map(t=>Date.parse(t));
+ const score=i=>{
+  let p=50;const wind=h.wind_speed_10m[i],diff=h.pressure_msl[i]-h.pressure_msl[i-3];
+  if(sun.some(t=>Math.abs(Date.parse(h.time[i])-t)<=54e5))p+=25;
+  p+=wind<20?10:wind>35?-35:-10;
+  p+=diff<-1?10:diff>2?-10:5;
+  return Math.max(5,Math.min(95,p));
+ };
+ const list=[...Array(24)].map((_,k)=>({t:h.time[start+k].slice(11,13),p:score(start+k)}));
+ const best=list.reduce((a,b)=>b.p>a.p?b:a);
+ const now=list[0].p;
+ $('score').textContent=now;
+ $('verdict').textContent=(c.wind_speed_10m>35?'Rüzgâr sert, kayalıktan uzak dur.':now>=70?'Şimdi oltayı atma zamanı.':now>=50?'Denemeye değer.':'Şartlar zayıf.')+` En iyi saat: ${best.t}:00`;
+ const has=v=>v!=null;
+ const cell=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`;
+ $('now').innerHTML=
+  cell('Akıntı yönü (nereye)',has(s.ocean_current_direction)?arrow(s.ocean_current_direction)+' '+dir(s.ocean_current_direction):'Veri yok')+
+  cell('Akıntı hızı',has(s.ocean_current_velocity)?s.ocean_current_velocity+' km/sa':'Veri yok')+
+  cell('Rüzgâr (nereden)',dir(c.wind_direction_10m)+' '+Math.round(c.wind_speed_10m)+' km/sa')+
+  cell('Dalga',has(s.wave_height)?s.wave_height+' m':'Veri yok')+
+  cell('Deniz suyu',has(s.sea_surface_temperature)?s.sea_surface_temperature+' °C':'Veri yok')+
+  cell('Hava ve basınç',Math.round(c.temperature_2m)+' °C, '+Math.round(c.pressure_msl));
+ $('hours').innerHTML=list.map(x=>`<div class="${x.p===best.p?'best':''}"><i style="height:${x.p}px"></i>${x.t}</div>`).join('');
+ const tips=[];
+ const v=s.ocean_current_velocity,cd=s.ocean_current_direction;
+ if(has(v)&&has(cd))tips.push(v>1.5?`Akıntı belirgin: yemi ${dir((cd+180)%360)} tarafına doğru at, akıntı ${dir(cd)} yönüne taşısın. Ağır kurşun kullan.`:'Akıntı zayıf: hafif kurşun kullan, yemi ara ara yavaşça çek.');
+ if(has(s.wave_height))tips.push(s.wave_height>1?'Dalga yüksek: ıslak kayaya çıkma, korunaklı koy veya liman seç.':'Deniz sakin: ince misina ve küçük iğne dene.');
+ const t=s.sea_surface_temperature;
+ if(has(t))tips.push(t<14?'Soğuk su: yavaş sunum yap, dibe yakın karides veya kurt dene.':'Ilık su: hareketli sahte yem ve gün doğumu saatleri şansını artırır.');
+ tips.push('Su renginin değiştiği yerler, mendirek uçları ve kayalık–kum geçişleri iyi atış noktalarıdır.');
+ $('tips').innerHTML=tips.map(x=>`<li>${x}</li>`).join('');
+ summary=`puan ${now}, rüzgâr ${dir(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} km/sa`;
+}
+
+function items(key,el,label,open){
+ $(el).innerHTML='';
+ get(key,[]).forEach((x,i)=>{
+  const li=document.createElement('li'),a=document.createElement('span'),d=document.createElement('button');
+  a.textContent=label(x)+' ';if(open)a.onclick=()=>open(x);
+  d.textContent='Sil';d.style.padding='2px 10px';
+  d.onclick=()=>{const l=get(key,[]);l.splice(i,1);set(key,l);items(key,el,label,open)};
+  li.append(a,d);$(el).append(li);
+ });
+}
+const spots=()=>items('spots','spots',x=>x.name,x=>{map?.setView([x.lat,x.lon],14);pick(x.lat,x.lon)});
+const log=()=>items('log','log',x=>`${x.date}: ${x.fish} (${x.info})`);
+$('saveSpot').onclick=()=>{if(!pos)return alert('Önce haritadan bir nokta seç.');set('spots',[...get('spots',[]),{...pos,name:$('spotName').value||'Adsız mera'}]);$('spotName').value='';spots()};
+$('saveCatch').onclick=()=>{if(!$('fish').value)return;set('log',[{fish:$('fish').value,date:new Date().toLocaleString('tr-TR'),info:summary||'hava bilgisi yok'},...get('log',[])]);$('fish').value='';log()};
+$('gps').onclick=()=>navigator.geolocation.getCurrentPosition(p=>{const{latitude:a,longitude:o}=p.coords;map?.setView([a,o],13);pick(a,o)},()=>alert('Konum alınamadı. Ayarlardan izin ver veya haritaya dokun.'),{enableHighAccuracy:true,timeout:15000});
+
+function showPhoto(){const src=get('photo');if(!src)return;const img=new Image();img.src=src;img.alt='Fotoğrafım';[...$('photo').childNodes].forEach(n=>n!==$('file')&&n.remove());$('photo').prepend(img)}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=240;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,240,240);set('photo',c.toDataURL('image/jpeg',.8));showPhoto()};img.src=URL.createObjectURL(f)};
+showPhoto();spots();log();
+</script>
+</body>
+</html>
