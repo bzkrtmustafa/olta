@@ -37,3 +37,13 @@ test('journal validates and saves a catch locally', async ({ page }) => {
   await page.locator('#add').click();
   await expect(page.locator('#catches')).toContainText('Levrek');
 });
+
+test('map screen opens with a visible map surface and status', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-screen="map"]').click();
+  await expect(page.locator('#s-map')).toBeVisible();
+  await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator('#map-status')).toBeVisible();
+  const mapHeight = await page.locator('#map').evaluate(el => el.getBoundingClientRect().height);
+  expect(mapHeight).toBeGreaterThanOrEqual(280);
+});
