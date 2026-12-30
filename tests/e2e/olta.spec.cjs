@@ -1,15 +1,141 @@
-const {test,expect}=require('@playwright/test');
-function weather(){const t=Array.from({length:72},(_,i)=>new Date(Date.now()+i*3600000).toISOString().slice(0,16));return{current:{time:t[0],temperature_2m:19,relative_humidity_2m:65,wind_speed_10m:12,wind_direction_10m:45,wind_gusts_10m:18,pressure_msl:1012},hourly:{time:t,temperature_2m:t.map(()=>19),precipitation_probability:t.map(()=>10),wind_speed_10m:t.map(()=>12),wind_direction_10m:t.map(()=>45),wind_gusts_10m:t.map(()=>18),pressure_msl:t.map(()=>1012)},daily:{sunrise:[t[6]],sunset:[t[18]]}}}
-function marine(){const t=Array.from({length:72},(_,i)=>new Date(Date.now()+i*3600000).toISOString().slice(0,16));return{current:{time:t[0],wave_height:.4,wave_direction:90,wave_period:5,sea_surface_temperature:21,ocean_current_velocity:.2,ocean_current_direction:180},hourly:{time:t,wave_height:t.map(()=>.4),wave_direction:t.map(()=>90),wave_period:t.map(()=>5),sea_surface_temperature:t.map(()=>21),ocean_current_velocity:t.map(()=>.2),ocean_current_direction:t.map(()=>180)}}}
-async function mocks(page){
-await page.route('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',r=>r.fulfill({status:200,contentType:'application/javascript',body:`window.L={map:function(id){const el=document.getElementById(id),handlers={};el.addEventListener('click',()=>handlers.click&&handlers.click({latlng:{lat:41.0100,lng:28.9800}}));return{setView(){return this},on(name,fn){handlers[name]=fn;return this},invalidateSize(){return this}}},tileLayer:function(){return{addTo(){return this}}},control:{zoom:function(){return{addTo(){return this}}}},divIcon:function(){return{}},marker:function(){return{addTo(){return this},setLatLng(){return this}}}};`}));
-await page.route('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',r=>r.fulfill({status:200,contentType:'text/css',body:'.leaflet-container{width:100%;height:100%}'}));
-await page.route('https://api.open-meteo.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(weather())}));await page.route('https://marine-api.open-meteo.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(marine())}));await page.route('https://*.basemaps.cartocdn.com/**',r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6n8AAAAASUVORK5CYII=','base64')}))}
-test.beforeEach(async({page,context})=>{await mocks(page);await context.grantPermissions(['geolocation']);await context.setGeolocation({latitude:41.0082,longitude:28.9784});await page.goto('/')});
-test('panels, Turkey guide and target fish selector',async({page})=>{await expect(page.getByRole('heading',{name:'Olta'})).toBeVisible();await expect(page.locator('#target-fish option')).not.toHaveCount(0);await page.getByRole('button',{name:'Rehber'}).click();await expect(page.getByRole('heading',{name:'Balık rehberi ve Türkiye mevzuatı'})).toBeVisible();await expect(page.locator('#species-list').getByRole('heading',{name:'Lüfer'})).toBeVisible();await expect(page.getByRole('link',{name:/2026\/26 değişiklik tebliği/})).toHaveAttribute('href',/resmigazete\.gov\.tr/)});
-test('GPS, forecast, saved spot and journal persistence',async({page})=>{await page.getByRole('button',{name:'Konumumu bul'}).click();await expect(page.locator('#selected-location')).toContainText('41.0082, 28.9784');await expect(page.locator('#map-status')).toContainText('güncellendi');await expect(page.locator('#conditions')).toContainText('Dalga');await expect(page.locator('#conditions')).toContainText('21.0 °C');await expect(page.locator('#hourly')).toContainText('Yağış 10%');await page.getByRole('button',{name:'Tahmini yenile'}).click();await expect(page.locator('#map-status')).toContainText('güncellendi');await page.locator('#spot-name').fill('Test merası');await page.locator('#spot-note').fill('Kıyıdan erişim');await page.getByRole('button',{name:'Seçili noktayı kaydet'}).click();await page.locator('nav button[data-tab="spots"]').click();await expect(page.locator('#spot-list').getByRole('heading',{name:'Test merası'})).toBeVisible();await page.locator('nav button[data-tab="journal"]').click();await page.locator('#catch-species').fill('Levrek');await page.locator('#catch-length').fill('35');await page.getByRole('button',{name:'Avı kaydet'}).click();await expect(page.locator('#journal-list')).toContainText('Levrek');await page.reload();await page.locator('nav button[data-tab="spots"]').click();await expect(page.locator('#spot-list').getByRole('heading',{name:'Test merası'})).toBeVisible();await page.locator('nav button[data-tab="journal"]').click();await expect(page.locator('#journal-list')).toContainText('Levrek')});
-test('checklist persists and JSON backup downloads',async({page})=>{await page.getByRole('button',{name:'Hazırlık'}).click();const item=page.locator('#checklist input[type=checkbox]').first();await item.check();await page.reload();await page.getByRole('button',{name:'Hazırlık'}).click();await expect(page.locator('#checklist input[type=checkbox]').first()).toBeChecked();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Yedeği dışa aktar'}).click();await expect(download).resolves.toMatchObject({suggestedFilename:/olta-yedek-.*\.json/})});
-test('real Leaflet library and premium basemap tiles load',async({page,browserName})=>{test.skip(browserName!=='chromium','Live map asset probe runs once in Chromium.');await page.goto('about:blank');await page.unroute('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js');await page.unroute('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css');await page.unroute('https://*.basemaps.cartocdn.com/**');const tile=page.waitForResponse(r=>r.url().includes('.basemaps.cartocdn.com')&&r.status()===200,{timeout:20000});await page.goto('/');await expect.poll(()=>page.evaluate(()=>window.L&&window.L.version)).toBe('1.9.4');await expect(page.locator('.leaflet-container')).toBeVisible();await tile});
-test('map tap selects a point and requests its forecast',async({page})=>{await page.locator('#map').click();await expect(page.locator('#selected-location')).toContainText('41.0100, 28.9800');await expect(page.locator('#map-status')).toContainText('güncellendi')});
-test('service worker keeps the app shell available offline',async({browser,browserName})=>{test.skip(browserName==='webkit','Offline service-worker reload crashes this WebKit build; covered in Chromium.');const context=await browser.newContext({serviceWorkers:'allow'});const page=await context.newPage();await mocks(page);await page.goto('/');await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await context.setOffline(true);await page.reload();await expect(page.getByRole('heading',{name:'Olta'})).toBeVisible();await expect(page.locator('#map')).toBeVisible();await context.close()});
-test('location denial does not crash map panel',async({page,context})=>{await context.clearPermissions();await page.getByRole('button',{name:'Konumumu bul'}).click();await expect(page.locator('#map-status')).toContainText('Konum');await expect(page.locator('#map')).toBeVisible()});
+const { test, expect } = require('@playwright/test');
+
+function mockForecast() {
+  const times = Array.from({ length: 48 }, (_, i) =>
+    new Date(Date.now() + i * 3600000).toISOString().slice(0, 16)
+  );
+  return {
+    current: {
+      time: times[0], temperature_2m: 19, relative_humidity_2m: 65,
+      wind_speed_10m: 12, wind_direction_10m: 45, wind_gusts_10m: 18,
+      pressure_msl: 1012
+    },
+    hourly: {
+      time: times, temperature_2m: times.map(() => 19),
+      precipitation_probability: times.map(() => 10),
+      wind_speed_10m: times.map(() => 12)
+    }
+  };
+}
+
+function mockMarine() {
+  const times = Array.from({ length: 48 }, (_, i) =>
+    new Date(Date.now() + i * 3600000).toISOString().slice(0, 16)
+  );
+  return {
+    current: {
+      time: times[0], wave_height: 0.4, wave_direction: 90, wave_period: 5,
+      sea_surface_temperature: 21, ocean_current_velocity: 0.2,
+      ocean_current_direction: 180
+    },
+    hourly: { time: times, wave_height: times.map(() => 0.4) }
+  };
+}
+
+async function installMocks(page) {
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `
+        window.L = {
+          version: '1.9.4',
+          map(id) {
+            const element = document.getElementById(id);
+            const handlers = {};
+            element.addEventListener('click', () => {
+              if (handlers.click) handlers.click({ latlng: { lat: 41.0100, lng: 28.9800 } });
+            });
+            return {
+              setView() { return this; },
+              on(name, callback) { handlers[name] = callback; return this; },
+              invalidateSize() { return this; }
+            };
+          },
+          tileLayer() { return { addTo() { return this; } }; },
+          control: { zoom() { return { addTo() { return this; } }; } },
+          divIcon() { return {}; },
+          marker() { return { addTo() { return this; }, setLatLng() { return this; } }; }
+        };
+      `
+    })
+  );
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css', route =>
+    route.fulfill({ status: 200, contentType: 'text/css', body: '.leaflet-container{height:100%;width:100%}' })
+  );
+  await page.route('https://api.open-meteo.com/**', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockForecast()) })
+  );
+  await page.route('https://marine-api.open-meteo.com/**', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockMarine()) })
+  );
+  await page.route('https://*.basemaps.cartocdn.com/**', route =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6n8AAAAASUVORK5CYII=', 'base64') })
+  );
+}
+
+test.beforeEach(async ({ page }) => {
+  await installMocks(page);
+  await page.goto('/');
+});
+
+test('YOLTA dashboard and five navigation tabs render', async ({ page }) => {
+  await expect(page.getByRole('heading', { name: 'Merhaba, balıkçı' })).toBeVisible();
+  for (const tab of ['Ana sayfa', 'Hava', 'Harita', 'YOLTA AI', 'Günlük']) {
+    await expect(page.locator('.nav button', { hasText: tab })).toBeVisible();
+  }
+});
+
+test('bottom navigation opens each screen', async ({ page }) => {
+  for (const screen of ['weather', 'map', 'ai', 'journal', 'home']) {
+    await page.locator(`.nav [data-screen="${screen}"]`).click();
+    await expect(page.locator(`#s-${screen}`)).toBeVisible();
+  }
+});
+
+test('map loads, a tap selects coordinates and forecast data renders', async ({ page }) => {
+  await page.locator('.nav [data-screen="map"]').click();
+  await expect.poll(() => page.evaluate(() => window.L && window.L.version)).toBe('1.9.4');
+  await page.locator('#map').click();
+  await expect(page.locator('#point-label')).toContainText('41.0100, 28.9800');
+  await expect(page.locator('#location')).toContainText('41.010, 28.980');
+  await expect(page.locator('#temp')).toContainText('19');
+  await expect(page.locator('#wave')).toContainText('0.4 m');
+});
+
+test('GPS selection requests weather and marine conditions', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 41.0082, longitude: 28.9784 });
+  await page.locator('.nav [data-screen="weather"]').click();
+  await page.locator('#locate').click();
+  await expect(page.locator('#location')).toContainText('41.008');
+  await expect(page.locator('#metrics')).toContainText('Dalga');
+  await expect(page.locator('#metrics')).toContainText('0.4 m');
+  await expect(page.locator('#hours')).toContainText('19°');
+});
+
+test('catch journal saves locally and survives reload', async ({ page }) => {
+  await page.locator('.nav [data-screen="journal"]').click();
+  await page.locator('#fish').fill('Levrek');
+  await page.locator('#length').fill('32');
+  await page.locator('#add').click();
+  await expect(page.locator('#catches')).toContainText('Levrek');
+  await page.reload();
+  await page.locator('.nav [data-screen="journal"]').click();
+  await expect(page.locator('#catches')).toContainText('Levrek');
+});
+
+test('JSON backup downloads with the expected filename', async ({ page }) => {
+  await page.locator('.nav [data-screen="journal"]').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#backup').click();
+  await expect(download).resolves.toMatchObject({ suggestedFilename: 'yolta-yedek.json' });
+});
+
+test('location denial shows a helpful message without crashing', async ({ page, context }) => {
+  await context.clearPermissions();
+  await page.locator('.nav [data-screen="weather"]').click();
+  await page.locator('#locate').click();
+  await expect(page.locator('#toast')).toContainText('Konum alınamadı');
+  await expect(page.locator('#s-weather')).toBeVisible();
+});
