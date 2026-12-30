@@ -1,0 +1,21 @@
+name: Olta validation
+on:
+  push:
+    branches: [main, work/olta-ilk-gelistirmeler]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check sw.js
+          node --input-type=module -e "import fs from 'node:fs'; new Function(fs.readFileSync('worker.js','utf8').replace('export default','const worker ='));"
+      - name: Run static smoke tests
+        run: node tests/smoke.mjs
