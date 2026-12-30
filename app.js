@@ -186,13 +186,13 @@ async function classifyMapWater(lat,lon){
  const q='[out:json][timeout:25];is_in('+lat+','+lon+')->.inside;area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond)$"];out tags center;way(around:100,'+lat+','+lon+')[natural=water];way(around:100,'+lat+','+lon+')[landuse=reservoir];way(around:100,'+lat+','+lon+')[water~"^(lake|reservoir|pond)$"];out geom tags;way(around:20000,'+lat+','+lon+')[natural=coastline];out geom;';
  const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
  const areas=(data.elements||[]).filter(x=>x.type==='area');
- const lakeArea=areas.find(x=>x.tags&&(x.tags.water==='lake'||x.tags.water==='reservoir'||x.tags.water==='pond'||x.tags.natural==='water'));
+ const lakeArea=areas.find(x=>{const t=x.tags||{},w=t.water||'',name=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return ['lake','reservoir','pond'].includes(w)||(t.natural==='water'&&!['sea','ocean'].includes(w)&&!/(deniz|sea|ocean)/.test(name));});
  if(lakeArea)return {type:'lake',name:lakeArea.tags.name||lakeArea.tags['name:tr']||null,tags:lakeArea.tags};
  const ways=(data.elements||[]).filter(x=>x.type==='way');
  for(const w of ways){
   const t=w.tags||{},g=w.geometry||[];
   if(!g.length)continue;
-  const isLake=(t.natural==='water'||t.landuse==='reservoir'||['lake','reservoir','pond'].includes(t.water));
+  const nm=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR'),isLake=(t.landuse==='reservoir'||['lake','reservoir','pond'].includes(t.water)||(t.natural==='water'&&!['sea','ocean'].includes(t.water)&&!/(deniz|sea|ocean)/.test(nm)));
   if(!isLake)continue;
   const closed=g.length>3&&Math.abs(g[0].lat-g[g.length-1].lat)<0.00001&&Math.abs(g[0].lon-g[g.length-1].lon)<0.00001;
   if(closed&&pointInRing(lat,lon,g))return {type:'lake',name:t.name||t['name:tr']||null,tags:t};
@@ -228,7 +228,7 @@ function scoreShoreFeature(tags){
 }
 async function loadMapInsight(a,b){
  const seqId=++insightSeq,panel=$('map-insight');if(!panel)return;
- panel.hidden=false;mapInsightStatus('Dokunulan noktanın deniz, göl veya kara olduğu doğrulanıyor…');
+ panel.dataset.waterType='unknown';panel.hidden=false;mapInsightStatus('Dokunulan noktanın deniz, göl veya kara olduğu doğrulanıyor…');
  $('map-region').textContent='Su kütlesi kontrol ediliyor';$('map-hotspots').replaceChildren();
  if(insightLayer){map.removeLayer(insightLayer);insightLayer=null}
  try{
