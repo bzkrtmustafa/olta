@@ -64,8 +64,13 @@ async function loadForecast(lat,lon){
  const q='latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&timezone=auto';
  const w='https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&daily=sunrise,sunset&forecast_days=3';
  const m='https://marine-api.open-meteo.com/v1/marine?'+q+'&current=wave_height,wave_direction,wave_period,sea_surface_temperature,ocean_current_velocity,ocean_current_direction&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature,ocean_current_velocity,ocean_current_direction&forecast_days=3&cell_selection=sea';
- try{const results=await Promise.all([jsonFetch(w),jsonFetch(m)]);if(id!==requestNo)return;forecast=results[0];marine=results[1];renderConditions();$('map-status').textContent='Veriler güncellendi.';$('forecast-updated').textContent='Sorgu: '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' • Model tahmini, ölçüm istasyonu değildir.'}
- catch(e){if(id!==requestNo)return;$('map-status').textContent='Veri alınamadı. İnterneti kontrol et. Kayıtların çevrimdışı kullanılabilir.';toast(e.message)}
+ const results=await Promise.allSettled([jsonFetch(w),jsonFetch(m)]);
+ if(id!==requestNo)return;
+ if(results[0].status==='rejected'){$('map-status').textContent='Hava verisi alınamadı. İnterneti kontrol et.';toast(results[0].reason.message);return}
+ forecast=results[0].value;marine=results[1].status==='fulfilled'?results[1].value:{current:{},hourly:{}};
+ renderConditions();
+ $('map-status').textContent=results[1].status==='fulfilled'?'Hava ve deniz verileri güncellendi.':'Hava verisi geldi; bu noktada deniz modeli verisi bulunamadı.';
+ $('forecast-updated').textContent='Sorgu: '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' • Open-Meteo model tahmini, ölçüm istasyonu değildir.';
 }
 function renderConditions(){
  const c=forecast?.current||{},m=marine?.current||{};
