@@ -287,6 +287,11 @@ async function loadMapInsight(a,b){
  try{
   const water=await classifyMapWater(a,b);if(seqId!==insightSeq)return;
   panel.dataset.waterType=water.type;
+  if(water.type==='unknown'){
+   panel.hidden=false;$('map-region').textContent='Su türü için yeterli harita kanıtı yok';
+   $('map-fish-list').replaceChildren(safeText('p','Bu noktada deniz veya göl verisi henüz doğrulanamadı. Başka bir harita veri kaynağı denenebilir; doğrulanmayan balık türleri gösterilmiyor.','map-insight-note'));
+   $('map-hotspots').replaceChildren();mapInsightStatus('Konum analizi tamamlandı ancak güvenilir su alanı eşleşmesi bulunamadı.');return;
+  }
   if(water.type==='land'){
    panel.hidden=true;mapInsightStatus('Kara parçası: balık ve mera bilgisi gösterilmedi.');
    $('map-status').textContent='Kara alanı seçildi. Balık bilgisi için denize veya göle dokun.';
@@ -309,7 +314,14 @@ async function loadMapInsight(a,b){
   renderSeaFish(region);
   mapInsightStatus(monthNames[new Date().getMonth()]+' ayı için mevsimsel yoğunluk listesi. Bölgesel değişkenlik gösterir; canlı balık tespiti veya av garantisi değildir.');
   const query='[out:json][timeout:18];(node(around:6500,'+a+','+b+')[man_made~"^(pier|jetty|breakwater|groyne)$"];way(around:6500,'+a+','+b+')[man_made~"^(pier|jetty|breakwater|groyne)$"];node(around:6500,'+a+','+b+')[natural~"^(reef|rock)$"];way(around:6500,'+a+','+b+')[natural~"^(reef|rock)$"];node(around:6500,'+a+','+b+')[leisure=marina];way(around:6500,'+a+','+b+')[leisure=marina];node(around:6500,'+a+','+b+')[harbour=yes];way(around:6500,'+a+','+b+')[harbour=yes];);out center tags;';
-  const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query));if(seqId!==insightSeq)return;
+  let data;
+  try{data=await queryOverpass(query);}
+  catch(error){
+   if(seqId!==insightSeq)return;
+   $('map-hotspots').replaceChildren(safeText('p','Su alanı belirlendi; ancak yakın mera yapıları şu anda harita servisinden alınamadı.','map-insight-note'));
+   mapInsightStatus('Su türü analizi tamamlandı. Mera noktaları servisi geçici olarak yanıt vermedi.');return;
+  }
+  if(seqId!==insightSeq)return;
   const candidates=(data.elements||[]).map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;const feature=scoreShoreFeature(x.tags||{});if(!feature)return null;const distance=distanceKm(a,b,lat,lon);return {...feature,lat,lon,distance}}).filter(x=>x&&x.distance<6.5).sort((x,y)=>(y.score-y.distance*2)-(x.score-x.distance*2)).slice(0,5);
   insightLayer=L.layerGroup().addTo(map);const list=$('map-hotspots');list.replaceChildren();
   if(!candidates.length)list.append(safeText('p','Yakın çevrede OpenStreetMap üzerinde kayıtlı kıyı yapısı bulunamadı. Veri eksik olabilir.','map-insight-note'));
