@@ -22,4 +22,4 @@ Detaylar için [KURULUM.txt](KURULUM.txt) dosyasına bakın.
 Tür rehberi resmî yasal limit tablosu değildir. Güncel boy, adet, dönem ve alan kısıtları için Resmî Gazete ve Tarım ve Orman Bakanlığı duyuruları esas alınmalıdır. Deniz modeli kıyı ve boğazlarda hatalı olabilir; navigasyon veya güvenlik için kullanılmaz.
 
 ## Testler
-GitHub Actions JavaScript sözdizimi ve statik smoke testleri çalıştırır. Gerçek iPhone Safari, GPS izinleri, canlı API, AI ve çevrimdışı tarayıcı davranışı ayrıca cihaz üzerinde doğrulanmalıdır.
+GitHub Actions; statik kontroller, Worker birim testleri, Chromium masaüstü ve iPhone 13 WebKit emülasyonunda Playwright tarayıcı testleri ve İstanbul/İzmir/Antalya koordinatlarında canlı Open-Meteo API kontrolleri çalıştırır. Fiziksel iPhone Safari/GPS ve gerçek Cloudflare AI dağıtımı bu testlerin dışındadır. Chromium'da çevrimdışı uygulama kabuğu testi yapılır; WebKit çevrimdışı yeniden yükleme testi test motorundaki iç hata nedeniyle atlanır.
