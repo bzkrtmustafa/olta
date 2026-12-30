@@ -18,6 +18,7 @@ jobs:
           node --check sw.js
           node --check tests/server.cjs
           node --check tests/live-api.mjs
+          node --test tests/worker.test.mjs
           node --check playwright.config.cjs
           node --input-type=commonjs -e "new Function(require('fs').readFileSync('worker.js','utf8').replace('export default','const worker ='));"
       - run: node tests/smoke.mjs
