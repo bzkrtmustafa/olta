@@ -121,44 +121,28 @@ function openPoint(i){const p=load('pts')[i];if(p){map&&map.setView(p,13);pick(p
 function mapKey(){const k=prompt('CARTO harita anahtarını yapıştır');if(k){localStorage.setItem('carto',k.trim());location.reload()}}
 function shops(){open('https://www.google.com/maps/search/av+malzemeleri/'+(here?'@'+here+',13z':''))}
 
-// Resmî mevzuat rehberi: doğrulanmamış genel boy limitleri gösterilmez.
-const ruleSources = {
- turkey: [
-  {title:'2026/26 değişikliği (16.09.2026)',url:'https://www.resmigazete.gov.tr/eskiler/2026/09/20260916-5.pdf'},
-  {title:'6/2 Amatör Avcılık Tebliği 2024/21',url:'https://www.resmigazete.gov.tr/eskiler/2024/08/20240811-4.htm'},
-  {title:'Tarım ve Orman Bakanlığı duyurusu',url:'https://www.tarimorman.gov.tr/HHGM/Haber/267/6_2-Numarali-Amator-Amacli-Su-Urunleri-Avciliginin-Duzenlenmesi-Hakkinda-Teblig-_teblig-No-2024_21_de-Degisiklik-Yapilmasina-Dair-Teblig-Yayimlanmistir'}
- ],
- swiss: [
-  {title:'İsviçre Federal Çevre Ofisi – balıkçılık ve kantonların yetkisi',url:'https://www.bafu.admin.ch/en/fishing'},
-  {title:'Zürih Kantonu – güncel balıkçılık kuralları',url:'https://www.zh.ch/de/umwelt-tiere/tiere/fischerei.html'},
-  {title:'Zürih Kantonu – nerede/nasıl balık tutulur ve izinler',url:'https://www.zh.ch/de/umwelt-tiere/tiere/fischerei/wie-und-wo-fischen-im-kanton-zuerich.html'},
-  {title:'Zürih Kantonu – 2026 av limitleri, boylar ve yasak dönemleri (PDF)',url:'https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/umwelt-tiere/tiere/fischerei-und-jagd/fischerei/merkblatt_fanglimiten_schonzeiten_2026.pdf'}
- ]
-};
+// Türkiye odaklı amatör balıkçılık mevzuat rehberi.
 const guideHost=$('guide');
+const turkeySources=[
+ {title:'6/2 Amatör Avcılık Tebliği (2024/21) – Resmî Gazete',url:'https://www.resmigazete.gov.tr/eskiler/2024/08/20240811-4.htm'},
+ {title:'2026/26 değişikliği – 16 Eylül 2026 Resmî Gazete PDF',url:'https://www.resmigazete.gov.tr/eskiler/2026/09/20260916-5.pdf'},
+ {title:'Tarım ve Orman Bakanlığı – 2026/26 değişikliği duyurusu',url:'https://www.tarimorman.gov.tr/HHGM/Haber/267/6_2-Numarali-Amator-Amacli-Su-Urunleri-Avciliginin-Duzenlenmesi-Hakkinda-Teblig-_teblig-No-2024_21_de-Degisiklik-Yapilmasina-Dair-Teblig-Yayimlanmistir'},
+ {title:'Mevzuat Bilgi Sistemi',url:'https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=40946&MevzuatTur=9&MevzuatTertip=5'}
+];
 function renderRules(){
- const country=guideHost.querySelector('#ruleCountry')?.value||'tr';
- const canton=guideHost.querySelector('#ruleCanton')?.value||'zh';
- let html='<div class="card"><h2>Ülke ve bölge</h2><select id="ruleCountry"><option value="tr">Türkiye</option><option value="ch">İsviçre</option></select>';
- if(country==='ch') html+='<select id="ruleCanton"><option value="zh">Zürih (Zürich)</option><option value="other">Diğer kantonlar</option></select>';
- html+='</div>';
- if(country==='tr'){
-  html+='<div class="card"><h2>Türkiye – amatör avcılık</h2><p>Boy, adet/kg limiti, yasak türler ve dönemler; deniz/içsu ve avlanılan bölüme göre kontrol edilmelidir. 16 Eylül 2026 tarihli 2026/26 değişikliği de yürürlüktedir. Eski uygulama içindeki sabit boy tablosunu bu nedenle kaldırdım; doğrulanmamış bir rakamla yanlış yönlendirmeyeceğim.</p><p><b>Avdan önce:</b> Hedef türün güncel çizelgesini, bulunduğun il/ilçedeki yerel yasakları ve günlük alıkonulabilir miktarı resmî metinden kontrol et.</p>';
-  ruleSources.turkey.forEach(s=>html+='<p><a target="_blank" rel="noopener" href="'+s.url+'">'+s.title+'</a></p>');
-  html+='</div>';
- } else if(canton==='zh'){
-  html+='<div class="card"><h2>İsviçre – Zürih kantonu</h2><p><b>Önemli:</b> Aşağıdaki örnek göl kurallarıdır. Zürichsee ile Greifensee/Pfäffikersee arasında fark vardır; akarsu ve kiralanmış av sahalarında ayrıca yerel hükümler geçerlidir.</p><h2>Zürichsee</h2><p>Alabalık: en az 40 cm, günlük 4 adet; Felchen: 25 cm, 10 adet; Seesaibling/Rötel: 25 cm, 5 adet; turna: günlük 5 adet; Egli/levrek: günlük 50 adet. Äsche yıl boyunca koruma altında. Koruma dönemleri: alabalık ve Seesaibling 1 Ekim–25 Aralık; Felchen 20 Kasım–31 Aralık.</p><h2>Greifensee ve Pfäffikersee</h2><p>Alabalık: 40 cm, günlük 2 adet; Felchen: 25 cm, 10 adet; turna: 45 cm, 5 adet; Zander: 40 cm, 5 adet; Egli: günlük 50 adet. Koruma dönemleri: alabalık 1 Ekim–25 Aralık; Felchen 20 Kasım–31 Aralık; turna 1 Mart–30 Nisan; Zander 1 Nisan–31 Mayıs.</p><p>Bu özet, Zürih kantonunun Ocak 2026 tarihli resmî bilgi notuna dayanır. Belirli av sahası, izin/patent, saat ve özel alan hükümlerini ayrıca kontrol et.</p>';
-  html+='<p><a target="_blank" rel="noopener" href="'+ruleSources.swiss[3].url+'">Resmî 2026 boy, adet ve yasak dönemleri PDF</a></p></div>';
- } else {
-  html+='<div class="card"><h2>Diğer İsviçre kantonları</h2><p>İsviçre’de tek bir ülke çapı amatör av tablosu yeterli değildir. Balık stoklarının yönetimi, izinler, av araçları ve birçok uygulama kuralı kantonlarca belirlenir. Kanton ve su kütlesi belirtilmeden boy limiti veya yasak tarihini güvenilir biçimde veremem.</p><p>Balığa çıkmadan önce ilgili kantonun resmî balıkçılık dairesinden güncel patent/izin, tür, ölçü, günlük limit ve koruma dönemlerini kontrol et.</p></div>';
+ const water=guideHost.querySelector('#ruleWater')?.value||'sea';
+ let html='<div class="card"><h2>Türkiye’de avlanma alanı</h2><select id="ruleWater"><option value="sea">Denizler</option><option value="inland">İçsular (göl, baraj, akarsu)</option></select></div>';
+ if(water==='sea'){
+  html+='<div class="card"><h2>Denizlerde amatör avcılık</h2><p>Denizlerde uygulanacak tür bazlı asgari boy, alıkonulabilir miktar ve varsa zaman yasakları 6/2 Tebliği’nin güncel deniz çizelgesinde düzenlenir. Her tür için aynı limit geçerli değildir. Boy ölçüm yöntemine (toplam boy/çatal boy) dikkat et.</p><p>Karadeniz, Marmara, Ege ve Akdeniz’de yerel/bölgesel yasaklar veya özel koruma alanları bulunabilir. Avlanacağın il ve kıyı bölgesine ilişkin İl/İlçe Tarım ve Orman Müdürlüğü duyurularını da kontrol et.</p><p><b>Not:</b> Uygulamadaki eski sabit tür-boy listesi kaldırıldı. Resmî çizelge ve değişiklikleri teyit edilmeden limit rakamı göstermek istemiyorum.</p></div>';
+ }else{
+  html+='<div class="card"><h2>İçsularda amatör avcılık</h2><p>Göl, baraj, gölet ve akarsularda kurallar su kütlesine ve türe göre değişebilir. Tür bazlı boy/adet limitlerinin yanında dönemsel yasaklar, avlak özel hükümleri, avlanma zamanı ve kullanılabilecek olta/araç sınırlamaları da geçerlidir.</p><p>Gitmeden önce ilgili ilin güncel içsu avlak duyurularını ve 6/2 Tebliği’nin içsulara ilişkin çizelgelerini kontrol et. Özel işletme veya kiralanmış sahalarda ayrıca izin gerekebilir.</p></div>';
  }
- const src=country==='tr'?ruleSources.turkey:ruleSources.swiss.slice(0,3);
- html+='<div class="card"><h2>Resmî kaynaklar</h2>'+src.map(s=>'<p><a target="_blank" rel="noopener" href="'+s.url+'">'+s.title+'</a></p>').join('')+'</div><small>Bilgi özeti yardımcı amaçlıdır; mevzuat ve yerel saha kuralları değişebilir. Av öncesi resmî metin ve izin belgesi esas alınır.</small>';
+ html+='<div class="card"><h2>Av öncesi kontrol listesi</h2><p>1. Avlanacağın su kütlesi ve bölgeyi doğrula.</p><p>2. Hedef türün asgari boyunu ve ölçüm şeklini kontrol et.</p><p>3. Günlük alıkonulabilir miktarı ve türün yasak dönemini kontrol et.</p><p>4. Tamamen avı yasak türleri, koruma alanlarını ve yerel duyuruları incele.</p><p>5. Gerekli belge/izin ve av aracı şartlarına uy.</p></div>';
+ html+='<div class="card"><h2>Resmî Türkiye kaynakları</h2>'+turkeySources.map(s=>'<p><a target="_blank" rel="noopener" href="'+s.url+'">'+s.title+'</a></p>').join('')+'</div><small>Bu bölüm yalnızca Türkiye’deki amatör balıkçılık içindir. Mevzuat değişebilir; av sırasında yürürlükteki Resmî Gazete metni, yerel duyurular ve izin koşulları esas alınır.</small>';
  guideHost.innerHTML=html;
- guideHost.querySelector('#ruleCountry').value=country;
- const cs=guideHost.querySelector('#ruleCanton');if(cs)cs.value=canton;
+ guideHost.querySelector('#ruleWater').value=water;
 }
-guideHost.addEventListener('change',e=>{if(e.target.id==='ruleCountry')renderRules();if(e.target.id==='ruleCanton')renderRules()});
+guideHost.addEventListener('change',e=>{if(e.target.id==='ruleWater')renderRules()});
 renderRules();
 
 function logs(){$('logs').innerHTML=load('log').map(l=>`<div class="card"><b>${esc(l.f)}</b><br>${esc(l.b)}<br><small>${esc(l.d)}</small></div>`).join('')||'<p class="card">İlk avını ekle.</p>'}
