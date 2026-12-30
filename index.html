@@ -1,162 +1,45 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mustafa’nın Oltası</title><meta name="apple-mobile-web-app-title" content="Mustafa’nın Oltası"><meta name="robots" content="noindex,nofollow">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#075366"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Olta">
+<meta name="description" content="Türkiye amatör balıkçılığı için deniz tahmini, mera defteri, av günlüğü ve mevzuat rehberi.">
+<link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<title>Olta — Türkiye Balıkçılık Yardımcısı</title>
 <style>
-:root{color-scheme:light;--bg:#e6f1f2;--card:#fff;--ink:#06303f;--dim:#4d6d77;--sea:#067a8c;--lure:#ff5a3c;--foam:#bfe4e2}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#041c26;--card:#0a2d3b;--ink:#e8f7f5;--dim:#8fb4bb;--sea:#2bb9c4;--foam:#134552}}
-*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
-h1,h2,.big{font-family:'Bricolage Grotesque',system-ui,sans-serif}h2{font-size:22px;margin:4px 0 10px}
-section{display:none;padding:14px}section.on{display:block}
-#cover{width:100%;height:190px;object-fit:cover;border-radius:28px;display:none;margin-bottom:12px}.wrap{position:relative}#map{height:58vh;border-radius:28px;z-index:0;box-shadow:0 8px 28px #0003}.fab{position:absolute;right:12px;top:12px;width:48px;height:48px;margin:0;border-radius:50%;background:var(--card);color:#007aff;font-size:22px;box-shadow:0 2px 10px #0004;z-index:500;transform:rotate(-45deg)}
-.card{background:var(--card);border-radius:20px;padding:16px;margin-top:12px}
-.dial{display:flex;gap:16px;align-items:center}
-.ring{flex:none;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--lure) calc(var(--p,0)*1%),var(--foam) 0)}
-.ring div{width:88px;height:88px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:36px}
-.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.grid b{display:block;font-size:20px}.grid i{display:inline-block;font-style:normal;color:var(--sea);font-size:30px}
-small{color:var(--dim)}#warn{background:var(--lure);color:#1c0500;font-weight:600;display:none}
-button,input,select,textarea{font:inherit;width:100%;border-radius:14px;border:1px solid var(--foam);padding:12px;background:var(--card);color:var(--ink);margin-top:8px}
-button{background:var(--sea);border:0;color:#012;font-weight:600}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:999}
-nav button{background:none;color:var(--dim);margin:0;padding:8px 0;font-size:13px}nav button.on{color:var(--lure)}
-.msg{white-space:pre-wrap}
+:root{color-scheme:light;--bg:#eaf3f3;--card:#fff;--ink:#092f3b;--muted:#58727a;--sea:#087e8b;--accent:#ff684b;--line:#d2e2e2;--warn:#fff0d6}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#061f29;--card:#0d303c;--ink:#e9f5f4;--muted:#a4c0c3;--sea:#39b6bd;--line:#234753;--warn:#4a3821}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{padding:calc(16px + env(safe-area-inset-top)) 18px 16px;background:linear-gradient(135deg,#075366,#092e3b);color:white}header .eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}header h1{margin:2px 0;font-size:27px}header p{margin:0;color:#d4ebeb;font-size:14px}
+main{max-width:760px;margin:auto;padding:12px}.panel{display:none}.panel.active{display:block}.card,.list-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:15px;margin:12px 0}h2{font-size:21px;margin:5px 0 10px}h3{margin:0 0 5px;font-size:17px}p{margin:7px 0}.muted,small{color:var(--muted)}
+button,input,textarea,select{font:inherit;border-radius:13px;border:1px solid var(--line);padding:12px;background:var(--card);color:var(--ink);width:100%;margin:5px 0}button{background:var(--sea);border:0;color:white;font-weight:700;cursor:pointer}.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#map{height:42vh;min-height:280px;border-radius:18px;overflow:hidden;z-index:0}.map-actions{display:flex;gap:8px;margin-top:8px}.map-actions button{flex:1}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{background:var(--bg);border-radius:14px;padding:10px;min-width:0}.metric small,.metric strong,.metric span{display:block}.metric strong{font-size:20px}.metric span{font-size:12px;color:var(--muted)}
+#hourly{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}.hour{flex:0 0 76px;text-align:center;background:var(--bg);border-radius:12px;padding:8px 4px;font-size:12px}.windbar{width:22px;background:var(--sea);border-radius:7px 7px 2px 2px;margin:8px auto 4px;min-height:8px}.hour span{display:block;color:var(--muted);font-size:10px}
+.alert{background:var(--warn);border-color:#d89a40}.check-row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.check-row input{width:22px;height:22px;margin:0;flex:none}.catch-photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px}.chat-bubble{background:var(--bg);padding:12px;border-radius:14px;margin:8px 0;white-space:pre-wrap}.chat-bubble.user{background:#d7eeee;color:#123}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:3px;background:var(--card);border-top:1px solid var(--line);padding:6px 5px calc(6px + env(safe-area-inset-bottom));z-index:1000}nav button{background:transparent;color:var(--muted);font-size:11px;padding:8px 2px;margin:0;flex:1}nav button.active{color:var(--accent);background:var(--bg)}
+#toast{position:fixed;left:12px;right:12px;bottom:92px;background:#102f38;color:white;padding:12px 14px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2000}#toast.show{opacity:1}a{color:var(--sea);overflow-wrap:anywhere}.notice{font-size:13px;color:var(--muted)}
+@media(min-width:620px){.metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}nav{left:calc(50% - 380px);right:calc(50% - 380px);border:1px solid var(--line);border-radius:18px 18px 0 0}}
 </style></head><body>
-<section id="s0" class="on">
-<h2>Mustafa’nın Oltası</h2>
-<img id="cover" alt="Kapak fotoğrafım"><div class="wrap"><div id="map"></div><button class="fab" onclick="locate()" aria-label="Konumum">➤</button></div>
-<div class="card" id="warn"></div>
-<div class="card dial"><div class="ring" id="ring"><div class="big" id="score">–</div></div><div><h2 id="verdict">Konum seç</h2><small id="why">Haritada denize dokun.</small></div></div>
-<div class="card grid"><div><i id="ac">↑</i><b id="cur">–</b><small>Akıntı</small></div><div><i id="aw">↑</i><b id="wind">–</b><small>Rüzgar</small></div><div><i id="av">↑</i><b id="wave">–</b><small>Dalga</small></div></div>
-<div class="card"><h2>Oltayı nereye atmalı?</h2><p id="cast">Önce bir nokta seç.</p><small id="times"></small></div>
-<div class="card"><label><small>Kapak fotoğrafı seç</small><input type="file" accept="image/*" onchange="setCover(this.files[0])"></label><button onclick="locate()">Konumumu bul</button><button onclick="savePoint()">Bu noktayı kaydet</button><select id="points" onchange="openPoint(this.value)"></select><button onclick="mapKey()">Güzel harita anahtarı gir</button><button onclick="shops()">Yakındaki av malzemecileri</button><small>Ok yönü akışın gittiği yöndür. Puan ve atış önerisi tahmindir. Akıntı modeli yaklaşık 8 km çözünürlüklüdür, kıyı ve boğazlarda yanılabilir; seyir için kullanma.</small></div>
+<header><div class="eyebrow">Türkiye • Amatör balıkçılık</div><h1>Olta</h1><p>Denizi tanı, meranı kaydet, avını takip et.</p></header>
+<main>
+<section id="panel-map" class="panel active">
+ <div class="card"><h2>Avlak haritası</h2><p class="muted" id="selected-location">Haritadan bir noktaya dokun veya konumunu bul.</p><div id="map"></div><div class="map-actions"><button id="locate">Konumumu bul</button><button class="secondary" id="spot-refresh">Meraları yenile</button></div><small id="map-status">Harita hazırlanıyor…</small></div>
+ <div class="card"><h2>Deniz ve hava</h2><div class="metric-grid" id="conditions"><div class="metric">Konum seçilince veriler görünür.</div></div><p id="forecast-updated" class="notice"></p><p id="safety" class="notice">Hava uyarıları için konum seç.</p></div>
+ <div class="card"><h2>Önümüzdeki 24 saat</h2><div id="hourly"></div><p id="sun-times" class="notice"></p><p class="notice">Saatlik tahmin model verisidir; yerel istasyon ölçümü değildir.</p></div>
+ <div class="card"><h2>Takım ve yem önerisi</h2><label for="target-fish">Hedef balık</label><select id="target-fish"></select><p id="tackle-text">Hedef balığı seç.</p></div>
+ <div class="card"><h2>Meranı kaydet</h2><input id="spot-name" placeholder="Mera adı"><textarea id="spot-note" rows="2" placeholder="Kıyı yapısı, park yeri, notlar…"></textarea><button id="save-spot">Seçili noktayı kaydet</button></div>
+ <div class="card"><h2>Güvenlik notu</h2><p class="notice">Rüzgâr, dalga ve akıntı verileri tahmindir. Kıyı ve boğazlarda model hatası olabilir. Bu uygulama seyir, can güvenliği veya denize açılma kararı için kullanılmaz. Resmî meteoroloji ve liman uyarılarını kontrol et.</p></div>
 </section>
-<section id="s1"><h2>Usta’ya sor</h2><div id="chat"></div><textarea id="q" rows="3" placeholder="Bu akşam lüfer için ne takayım?"></textarea><button onclick="ask()">Gönder</button><div class="card"><b>Balığı fotoğraftan tanı</b><input type="file" accept="image/*" onchange="identify(this.files[0])"><small>Yapay zeka yanılabilir; zehirli veya yasak tür şüphesinde dokunma, bırak.</small></div></section>
-<section id="s2"><h2>Tür rehberi</h2><div id="guide"></div></section>
-<section id="s3"><h2>Av günlüğü</h2><input id="lf" placeholder="Balık ve boyu"><input id="lb" placeholder="Yem / takım"><button onclick="addLog()">Ava ekle</button><div id="logs"></div></section>
-<nav></nav>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>
-const API=''; // worker.js adresini buraya yaz, örn. https://olta.kullanici.workers.dev
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert('Kaydedilemedi')}};
-['Deniz','Usta','Rehber','Günlük'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.className=i?'':'on';b.onclick=()=>{document.querySelectorAll('section,nav button').forEach(e=>e.classList.remove('on'));$('s'+i).classList.add('on');b.classList.add('on');;if(!i&&map)map.invalidateSize()};document.querySelector('nav').append(b)});
-
-let map,pin,here,now='';
-if(window.L){map=L.map('map',{zoomControl:false,zoomSnap:.25}).setView([41.02,29.0],11);map.attributionControl.setPrefix(false);
- let k='';try{k=localStorage.getItem('carto')||''}catch{}
- const dark=matchMedia('(prefers-color-scheme: dark)').matches;
- if(k)L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${dark?'dark_all':'voyager'}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(k)}`,{maxZoom:20,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
- else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);map.on('click',e=>pick(e.latlng.lat,e.latlng.lng))}
-const dir=d=>['kuzey','kuzeydoğu','doğu','güneydoğu','güney','güneybatı','batı','kuzeybatı'][Math.round(d/45)%8];
-const arrow=(id,d)=>$(id).style.transform=d==null?'none':`rotate(${d}deg)`;
-const hm=t=>new Date(t).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});
-
-// Harita karosundaki su rengine bakar: nokta suda mı ya da suya yaklaşık 150 m içinde mi
-async function nearWater(la,lo){
- const Z=16,n=256*2**Z,r=80,s=Math.sin(la*Math.PI/180);
- const x=(lo+180)/360*n,y=(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n;
- const c=document.createElement('canvas');c.width=c.height=2*r;const g=c.getContext('2d',{willReadFrequently:true});
- const jobs=[];
- for(let i=Math.floor((x-r)/256);i<=Math.floor((x+r)/256);i++)for(let j=Math.floor((y-r)/256);j<=Math.floor((y+r)/256);j++)
-  jobs.push(new Promise((ok,no)=>{const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{g.drawImage(m,Math.round(i*256-x+r),Math.round(j*256-y+r));ok()};m.onerror=no;m.src=`https://tile.openstreetmap.org/${Z}/${i}/${j}.png?su`}));
- await Promise.all(jobs);
- const p=g.getImageData(0,0,2*r,2*r).data;let k=0;
- for(let i=0;i<p.length;i+=4)if(Math.abs(p[i]-170)<8&&Math.abs(p[i+1]-211)<8&&Math.abs(p[i+2]-223)<8)k++;
- return k>150;
-}
-function clear(title,text){$('verdict').textContent=title;$('why').textContent=text;$('score').textContent='–';$('ring').style.setProperty('--p',0);$('cast').textContent=text;['cur','wind','wave'].forEach(i=>$(i).textContent='–');['ac','aw','av'].forEach(i=>arrow(i,null));$('times').textContent='';$('warn').style.display='none';now=''}
-let turn=0;
-async function pick(la,lo){
- here=[la,lo];if(map){pin?pin.setLatLng(here):pin=L.circleMarker(here,{color:'#ff5a3c',radius:10}).addTo(map)}
- $('verdict').textContent='Deniz okunuyor…';
- const mine=++turn;
- const wet=await nearWater(la,lo).catch(()=>true);
- if(mine!=turn)return;
- if(!wet)return clear('Burası kara','Denize ya da kıyıya dokun.');
- try{
-  const q=`latitude=${la}&longitude=${lo}&timezone=auto`;
-  const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
-  const [w,m]=await Promise.all([
-   get(`https://api.open-meteo.com/v1/forecast?${q}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure&hourly=surface_pressure&daily=sunrise,sunset&past_days=1&forecast_days=1`),
-   get(`https://marine-api.open-meteo.com/v1/marine?${q}&current=wave_height,wave_direction,ocean_current_velocity,ocean_current_direction,sea_surface_temperature`)]);
-  if(mine==turn)show(w,m.current);
- }catch{$('verdict').textContent='Veri alınamadı';$('why').textContent='İnterneti kontrol edip noktaya tekrar dokun.';$('score').textContent='–';$('ring').style.setProperty('--p',0);$('cast').textContent='Veri yok.';['cur','wind','wave'].forEach(i=>$(i).textContent='–');$('times').textContent='';$('warn').style.display='none';now=''}
-}
-function show(w,m){
- const c=w.current,d=w.daily,t=Date.now();
- const i=w.hourly.time.findIndex(x=>x>=c.time.slice(0,13));
- const dp=c.surface_pressure-w.hourly.surface_pressure[Math.max(0,i-3)];
- const sun=[d.sunrise.at(-1),d.sunset.at(-1)];
- const moon=((t/864e5-10962.76)%29.53)/29.53;
- let s=35,why=[];
- if(sun.some(x=>Math.abs(new Date(x)-t)<54e5)){s+=25;why.push('altın saat')}
- if(dp< -1){s+=12;why.push('basınç düşüyor')}else if(dp>2){s-=8;why.push('basınç yükseliyor')}
- if(c.wind_speed_10m>35){s-=20;why.push('sert rüzgar')}else if(c.wind_speed_10m>5){s+=8;why.push('hafif çırpıntı')}
- if(Math.min(moon,Math.abs(moon-.5),1-moon)<.08){s+=10;why.push('ay evresi uygun')}
- const sea=m.wave_height!=null,cv=m.ocean_current_velocity,cd=m.ocean_current_direction;
- const bad=c.wind_gusts_10m>45||m.wave_height>1.5;
- if(bad)s=Math.min(s,20);
- s=Math.max(0,Math.min(100,s));
- $('score').textContent=s;$('ring').style.setProperty('--p',s);
- $('verdict').textContent=bad?'Bugün kıyıdan uzak dur':s>70?'Koşullar çok iyi':s>45?'Denemeye değer':'Sakin bekleyiş';
- $('why').textContent=(why.join(', ')||'Belirgin bir etken yok')+'. Puan saati ve havayı ölçer, balığın yerini değil.';
- $('warn').style.display=bad?'block':'none';$('warn').textContent=`Güvenlik uyarısı: hamle ${Math.round(c.wind_gusts_10m)} km/s, dalga ${m.wave_height??'?'} m. Kayalık ve mendirekten uzak dur.`;
- $('cur').textContent=cv==null?'–':cv+' km/s';arrow('ac',cd);
- $('wind').textContent=Math.round(c.wind_speed_10m)+' km/s';arrow('aw',(c.wind_direction_10m+180)%360);
- $('wave').textContent=sea?m.wave_height+' m':'–';arrow('av',sea?(m.wave_direction+180)%360:null);
- $('cast').textContent=!sea?'Bu noktada deniz verisi yok, haritada denizin üstüne dokun.':bad?'Atış önerisi yok, hava güvenli değil.':cd==null?'Akıntı verisi yok. Burun, mendirek ucu ve renk değişimlerini dene.':`Akıntı ${dir((cd+180)%360)} yönünden gelip ${dir(cd)} yönüne gidiyor. Kıyın elveriyorsa oltayı ${dir((cd+180)%360)} tarafına çapraz at, yem akıntıyla önünden süzülsün. Rüzgar ${dir(c.wind_direction_10m)} yönünden esiyor.`;
- $('times').textContent=`En verimli saatler: ${hm(sun[0])} ve ${hm(sun[1])} civarı. Su ${m.sea_surface_temperature??'?'} °C.`;
- now=`Konum ${here}. Skor ${s}. Rüzgar ${c.wind_speed_10m} km/s, dalga ${m.wave_height} m, akıntı ${cv} km/s yön ${cd}, su ${m.sea_surface_temperature} C.`;
-}
-function locate(){navigator.geolocation.getCurrentPosition(p=>{const{latitude:a,longitude:o}=p.coords;map&&map.setView([a,o],13);pick(a,o)},()=>alert('Konum izni verilmedi'))}
-function points(){$('points').innerHTML='<option value="">Kayıtlı noktalarım</option>'+load('pts').map((p,i)=>`<option value="${i}">${esc(p[2])}</option>`).join('')}
-function savePoint(){if(!here)return alert('Önce nokta seç');const n=prompt('Noktanın adı');if(n){save('pts',[...load('pts'),[...here,n]]);points()}}
-function openPoint(i){const p=load('pts')[i];if(p){map&&map.setView(p,13);pick(p[0],p[1])}}
-function mapKey(){const k=prompt('CARTO harita anahtarını yapıştır');if(k){localStorage.setItem('carto',k.trim());location.reload()}}
-function shops(){open('https://www.google.com/maps/search/av+malzemeleri/'+(here?'@'+here+',13z':''))}
-
-// Türkiye odaklı amatör balıkçılık mevzuat rehberi.
-const guideHost=$('guide');
-const turkeySources=[
- {title:'6/2 Amatör Avcılık Tebliği (2024/21) – Resmî Gazete',url:'https://www.resmigazete.gov.tr/eskiler/2024/08/20240811-4.htm'},
- {title:'2026/26 değişikliği – 16 Eylül 2026 Resmî Gazete PDF',url:'https://www.resmigazete.gov.tr/eskiler/2026/09/20260916-5.pdf'},
- {title:'Tarım ve Orman Bakanlığı – 2026/26 değişikliği duyurusu',url:'https://www.tarimorman.gov.tr/HHGM/Haber/267/6_2-Numarali-Amator-Amacli-Su-Urunleri-Avciliginin-Duzenlenmesi-Hakkinda-Teblig-_teblig-No-2024_21_de-Degisiklik-Yapilmasina-Dair-Teblig-Yayimlanmistir'},
- {title:'Mevzuat Bilgi Sistemi',url:'https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=40946&MevzuatTur=9&MevzuatTertip=5'}
-];
-function renderRules(){
- const water=guideHost.querySelector('#ruleWater')?.value||'sea';
- let html='<div class="card"><h2>Türkiye’de avlanma alanı</h2><select id="ruleWater"><option value="sea">Denizler</option><option value="inland">İçsular (göl, baraj, akarsu)</option></select></div>';
- html+='<div class="card"><h2>Güncel mevzuat değişiklikleri</h2><p><b>16 Eylül 2026 – Tebliğ No: 2026/26</b></p><p>• 15 yaşını dolduranlara veli veya vasilerinin yazılı onayıyla Amatör Balıkçı Belgesi düzenlenebilir.</p><p>• Tamamen avlanması yasak türlerin listesi yenilendi. Orfoz, mersin balıkları, denizatı, deniz kaplumbağaları ve çeşitli köpekbalıkları listede yer alır. Tür teşhisinden emin değilsen balığı alıkoyma.</p><p>• İçsulardaki Çizelge 6’nın değiştirilen satırında yasak dönem 1 Nisan–30 Haziran yerine 15 Nisan–15 Temmuz oldu. Hangi tür/bölge satırına uygulandığını resmî çizelgeden kontrol et.</p><p>• Deniz çizelgesinde dil için yasak dönem 1 Şubat–14 Mart olarak değişti; istavrit (karagöz) asgari boyu 12 cm oldu. Lagos (Epinephelus aeneus) için 50 cm asgari boy ve 1 adet; Epinephelus spp. için 1 adet sınırı ile 1 Haziran–31 Ağustos dönemi düzenlendi.</p><p>• Amatör/sportif mavi yüzgeçli orkinos avı izne tabi; avlananlar için e-BCD belgesi gerekiyor. Amatör balıkçı gemileri için ruhsat tezkeresi zorunluluğu 1 Eylül 2027’de başlayacak.</p><p>• Karayla bağlantısı olmayan, su yüzeyinde serbest hareket eden yüzen adalara çıkılarak avcılık yasaklandı. İstanbul ve Çanakkale Boğazı trafik ayırım şeritlerinde avcılık yasak. Ayrıca 1915 Çanakkale Köprüsü çevresinde ve Antalya/Kemer Üç Adalar mevkiinde koordinatlarla tanımlanmış yasak alanlar eklendi.</p><small>Bu özet, değişiklik tebliğinin maddelerini sadeleştirir; tür, bölge ve yöntem istisnaları için Resmî Gazete metni esastır.</small></div>';
- if(water==='sea'){
-  html+='<div class="card"><h2>Denizlerde amatör avcılık</h2><p>Denizlerde tür bazlı asgari boy, alıkonulabilir miktar ve zaman yasakları 6/2 Tebliği’nin güncel Çizelge 7’sinde düzenlenir. Her tür için aynı limit geçerli değildir. Boy ölçüm yöntemine (toplam boy/çatal boy) dikkat et.</p><p>Denizlerde genel olarak gün içinde av saati sınırlaması yoktur; ancak çizelgede yasak dönemi olan türler ve yer yasakları saklıdır. Yüzme alanları, liman/barınaklar, askerî yasak bölgeler ve özel koruma alanları için ayrıca hükümler bulunur.</p><p><b>Güvenli kullanım:</b> Uygulama, henüz resmî çizelgenin tamamını makine tarafından doğrulanmış tür kartlarına dönüştürmedi. Bu nedenle doğrulanmamış tür-boy rakamı üretmez.</p></div>';
- }else{
-  html+='<div class="card"><h2>İçsularda amatör avcılık</h2><p>Göl, baraj, gölet ve akarsularda tür bazlı boy/adet limitleri, bölgeye göre dönem yasakları ve tamamen kapalı avlaklar birlikte değerlendirilmelidir. Çizelge 5 ve Çizelge 6 ile Ek-4/Ek-5’i kontrol et.</p><p>Genel kural olarak bir amatör balıkçı en fazla 4 olta takımı kullanabilir; olta başına iğne sayısı 3’ü geçemez. Alabalık avında en fazla 2 olta takımı ve takım başına 2 iğne sınırı uygulanır. Akarsularda alabalık avında doğal yem kullanılamaz; yapay yem kullanılabilir.</p><p>İçme suyu rezervuarlarında su alma noktasına 300 metreden yakın avcılık ve baraj göllerindeki DSİ güvenlik sahalarında avcılık yasaktır. Kiralanmış veya özel statülü sahalarda ek sınırlamalar olabilir.</p><p><b>Önemli:</b> İçsu türlerinin yasak dönemleri il/bölge ve türe göre değişebilir. Gitmeden önce ilgili çizelgeyi ve il müdürlüğü duyurusunu kontrol et.</p></div>';
- }
- html+='<div class="card"><h2>Av öncesi kontrol listesi</h2><p>1. Avlanacağın il, ilçe ve su kütlesini doğrula.</p><p>2. Hedef türün tamamen yasak türler listesinde olmadığını kontrol et.</p><p>3. Asgari boyu, ölçüm şeklini ve alıkonulabilir toplam miktarı kontrol et.</p><p>4. Türün yasak dönemini ve avlak/koordinat bazlı yer yasaklarını kontrol et.</p><p>5. Kullanacağın olta, iğne, yem ve tekne şartlarına uy.</p><p>6. Amatör avla yakalanan ürünleri satma, canlı olarak başka kaynağa taşıma veya bırakma.</p></div>';
- html+='<div class="card"><h2>Resmî Türkiye kaynakları</h2>'+turkeySources.map(s=>'<p><a target="_blank" rel="noopener" href="'+s.url+'">'+s.title+'</a></p>').join('')+'</div><small>Bu bölüm yalnızca Türkiye’deki amatör balıkçılık içindir. Mevzuat değişebilir; yürürlükteki Resmî Gazete metni ve Bakanlık duyuruları esastır.</small>';
- guideHost.innerHTML=html;
- guideHost.querySelector('#ruleWater').value=water;
-}
-guideHost.addEventListener('change',e=>{if(e.target.id==='ruleWater')renderRules()});
-renderRules();
-
-function logs(){$('logs').innerHTML=load('log').map(l=>`<div class="card"><b>${esc(l.f)}</b><br>${esc(l.b)}<br><small>${esc(l.d)}</small></div>`).join('')||'<p class="card">İlk avını ekle.</p>'}
-function addLog(){if(!$('lf').value)return;save('log',[{f:$('lf').value,b:$('lb').value,d:new Date().toLocaleString('tr')+(here?' • '+here.map(x=>x.toFixed(4)):'')},...load('log')]);$('lf').value=$('lb').value='';logs()}
-
-async function call(path,body){if(!API)throw Error('Bu özellik için worker kurulmalı (KURULUM.txt).');const r=await fetch(API+path,{method:'POST',body:JSON.stringify({...body,key:key()})});if(r.status==403){localStorage.removeItem('key');throw Error('Şifre yanlış, tekrar dene.')}if(r.status==429||r.status==502)throw Error('Yapay zeka yanıt vermedi. Günlük ücretsiz hak dolmuş olabilir.');if(!r.ok)throw Error('Sunucu hatası '+r.status);return r.json()}
-function key(){let k=localStorage.getItem('key');if(!k){k=prompt('Uygulama şifren')||'';localStorage.setItem('key',k)}return k}
-function showCover(){const c=localStorage.getItem('cover');if(c){$('cover').src=c;$('cover').style.display='block';map&&map.invalidateSize()}}
-function setCover(f){if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{localStorage.setItem('cover',c.toDataURL('image/jpeg',.8));showCover()}catch{alert('Fotoğraf kaydedilemedi')}};img.src=URL.createObjectURL(f)}
-function bubble(t){const d=document.createElement('div');d.className='card msg';d.textContent=t;$('chat').append(d);return d}
-async function ai(text,image){const b=bubble('Usta düşünüyor…');try{b.textContent=(await call('/ai',{text,image,now})).answer}catch(e){b.textContent=e.message}}
-function ask(){const t=$('q').value.trim();if(t){bubble('Sen: '+t);$('q').value='';ai(t)}}
-function identify(f){if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);ai('Bu balığın türü ne? Emin değilsen söyle.',c.toDataURL('image/jpeg',.8).split(',')[1])};img.src=URL.createObjectURL(f)}
-points();logs();showCover();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+<section id="panel-spots" class="panel"><h2>Kayıtlı meralarım</h2><div id="spot-list"></div></section>
+<section id="panel-guide" class="panel"><h2>Balık rehberi ve Türkiye mevzuatı</h2><input id="species-search" placeholder="Balık türü ara…"><div id="species-list"></div>
+ <article class="card"><h3>Av öncesi mevzuat kontrolü</h3><p>Türün tamamen yasak olup olmadığını, asgari boyunu, alıkonulabilir miktarı, yasak dönemini ve avlak/koordinat kısıtlarını kontrol et. İl ve su kütlesine göre ek yasaklar olabilir.</p>
+ <p><a href="https://www.resmigazete.gov.tr/eskiler/2024/08/20240811-4.htm" target="_blank" rel="noopener">6/2 Amatör Avcılık Tebliği (2024/21)</a></p><p><a href="https://www.resmigazete.gov.tr/eskiler/2026/09/20260916-5.pdf" target="_blank" rel="noopener">2026/26 değişiklik tebliği (Resmî Gazete)</a></p><p><a href="https://www.tarimorman.gov.tr/HHGM/Haber/267/" target="_blank" rel="noopener">Tarım ve Orman Bakanlığı duyurusu</a></p><p class="notice">Bu rehber pratik tür/yem bilgisi verir; resmî boy ve adet limitlerini eksiksiz doğrulanmış veri tabanı gibi sunmaz. Çelişkide Resmî Gazete ve Bakanlık duyurusu esastır.</p></article></section>
+<section id="panel-journal" class="panel"><h2>Av günlüğüm</h2><div class="card"><input id="catch-species" placeholder="Balık türü"><div class="row"><input id="catch-length" type="number" min="0" step="0.1" placeholder="Boy (cm)"><input id="catch-weight" type="number" min="0" step="0.01" placeholder="Ağırlık (kg)"></div><div class="row"><input id="catch-count" type="number" min="1" step="1" placeholder="Adet"><input id="catch-bait" placeholder="Yem / takım"></div><label class="notice">Av fotoğrafı (isteğe bağlı)<input id="catch-photo" type="file" accept="image/*"></label><button id="save-catch">Avı kaydet</button><small>Konum ve mevcut hava verisi varsa kayda eklenir.</small></div><button id="journal-refresh" class="secondary">Kayıtları yenile</button><div id="journal-list"></div></section>
+<section id="panel-checklist" class="panel"><h2>Av hazırlık listesi</h2><div class="card"><div id="checklist"></div></div><h2>Yedekleme</h2><div class="card"><p>Meralarını, av günlüğünü ve kontrol listesini JSON dosyası olarak dışa aktarabilir veya geri yükleyebilirsin.</p><button id="export-data">Yedeği dışa aktar</button><label>Yedek dosyasını içe aktar<input id="import-data" type="file" accept="application/json"></label></div><div class="card"><h2>Yapay zekâ ayarları</h2><p class="notice">Yapay zekâ için kendi Cloudflare Worker adresin ve erişim kodun gerekir. Kod tarayıcıda saklanır; herkese açık uygulamada paylaşılan kod güvenli kimlik doğrulama sayılmaz.</p><input id="worker-url" type="url" placeholder="https://...workers.dev"><input id="worker-key" type="password" placeholder="Worker erişim kodu"><button id="save-worker">Bağlantıyı kaydet</button><div id="install-hint" class="notice"></div><div id="offline-status" class="notice"></div></div></section>
+<section id="panel-usta" class="panel"><h2>Balıkçı Usta</h2><p class="notice">Yapay zekâ yanıtları tavsiye niteliğindedir. Balık türü teşhisi kesin değildir; mevzuat için resmî kaynakları kontrol et.</p><div id="chat-messages"></div><textarea id="question" rows="3" placeholder="Örneğin: Levrek için hangi sahte yemi deneyeyim?"></textarea><button id="send-question">Soruyu gönder</button><div class="card"><label>Balığı fotoğraftan tanımayı dene<input id="identify-photo" type="file" accept="image/*"></label></div></section>
+</main>
+<nav aria-label="Ana gezinme"><button data-tab="map" class="active">Harita</button><button data-tab="spots">Meralar</button><button data-tab="guide">Rehber</button><button data-tab="journal">Günlük</button><button data-tab="checklist">Hazırlık</button><button data-tab="usta">Usta</button></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><script src="./app.js"></script>
+</body></html>
