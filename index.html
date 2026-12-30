@@ -121,8 +121,45 @@ function openPoint(i){const p=load('pts')[i];if(p){map&&map.setView(p,13);pick(p
 function mapKey(){const k=prompt('CARTO harita anahtarını yapıştır');if(k){localStorage.setItem('carto',k.trim());location.reload()}}
 function shops(){open('https://www.google.com/maps/search/av+malzemeleri/'+(here?'@'+here+',13z':''))}
 
-// boy: 6/2 amatör tebliği, Eylül 2026 değişikliği dahil
-$('guide').innerHTML=[['Lüfer',18,'Zargana, istavrit filetosu; kaşık','1/0–3/0 uzun pala','0.30–0.40, ucu çelik tel','Palomar'],['Levrek',25,'Canlı mamun, teke; maket balık','1–2/0','0.25–0.30, florokarbon köstek','Geliştirilmiş clinch'],['Çipura',20,'Mamun, midye, sülünez','1–4 kısa pala','0.25–0.30','Palomar'],['İstavrit',12,'Çapari, küçük silikon','8–12','0.18–0.22','Cerrah düğümü (köstek)'],['Palamut',25,'Çapari, kaşık','1/0–2/0','0.35–0.45','Palomar'],['Karagöz',18,'Midye, kurt, karides','4–8','0.20–0.25 florokarbon','Clinch']].map(f=>`<div class="card"><h2>${f[0]}</h2><p><b>En az ${f[1]} cm</b><br>Yem: ${f[2]}<br>İğne: ${f[3]}<br>Misina: ${f[4]} mm<br>Düğüm: ${f[5]}</p></div>`).join('')+'<small>Kurallar değişebilir; günlük miktar, yasak türler ve bölge yasakları için güncel 6/2 tebliğine bak.</small>';
+// Resmî mevzuat rehberi: doğrulanmamış genel boy limitleri gösterilmez.
+const ruleSources = {
+ turkey: [
+  {title:'2026/26 değişikliği (16.09.2026)',url:'https://www.resmigazete.gov.tr/eskiler/2026/09/20260916-5.pdf'},
+  {title:'6/2 Amatör Avcılık Tebliği 2024/21',url:'https://www.resmigazete.gov.tr/eskiler/2024/08/20240811-4.htm'},
+  {title:'Tarım ve Orman Bakanlığı duyurusu',url:'https://www.tarimorman.gov.tr/HHGM/Haber/267/6_2-Numarali-Amator-Amacli-Su-Urunleri-Avciliginin-Duzenlenmesi-Hakkinda-Teblig-_teblig-No-2024_21_de-Degisiklik-Yapilmasina-Dair-Teblig-Yayimlanmistir'}
+ ],
+ swiss: [
+  {title:'İsviçre Federal Çevre Ofisi – balıkçılık ve kantonların yetkisi',url:'https://www.bafu.admin.ch/en/fishing'},
+  {title:'Zürih Kantonu – güncel balıkçılık kuralları',url:'https://www.zh.ch/de/umwelt-tiere/tiere/fischerei.html'},
+  {title:'Zürih Kantonu – nerede/nasıl balık tutulur ve izinler',url:'https://www.zh.ch/de/umwelt-tiere/tiere/fischerei/wie-und-wo-fischen-im-kanton-zuerich.html'},
+  {title:'Zürih Kantonu – 2026 av limitleri, boylar ve yasak dönemleri (PDF)',url:'https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/umwelt-tiere/tiere/fischerei-und-jagd/fischerei/merkblatt_fanglimiten_schonzeiten_2026.pdf'}
+ ]
+};
+const guideHost=$('guide');
+function renderRules(){
+ const country=guideHost.querySelector('#ruleCountry')?.value||'tr';
+ const canton=guideHost.querySelector('#ruleCanton')?.value||'zh';
+ let html='<div class="card"><h2>Ülke ve bölge</h2><select id="ruleCountry"><option value="tr">Türkiye</option><option value="ch">İsviçre</option></select>';
+ if(country==='ch') html+='<select id="ruleCanton"><option value="zh">Zürih (Zürich)</option><option value="other">Diğer kantonlar</option></select>';
+ html+='</div>';
+ if(country==='tr'){
+  html+='<div class="card"><h2>Türkiye – amatör avcılık</h2><p>Boy, adet/kg limiti, yasak türler ve dönemler; deniz/içsu ve avlanılan bölüme göre kontrol edilmelidir. 16 Eylül 2026 tarihli 2026/26 değişikliği de yürürlüktedir. Eski uygulama içindeki sabit boy tablosunu bu nedenle kaldırdım; doğrulanmamış bir rakamla yanlış yönlendirmeyeceğim.</p><p><b>Avdan önce:</b> Hedef türün güncel çizelgesini, bulunduğun il/ilçedeki yerel yasakları ve günlük alıkonulabilir miktarı resmî metinden kontrol et.</p>';
+  ruleSources.turkey.forEach(s=>html+='<p><a target="_blank" rel="noopener" href="'+s.url+'">'+s.title+'</a></p>');
+  html+='</div>';
+ } else if(canton==='zh'){
+  html+='<div class="card"><h2>İsviçre – Zürih kantonu</h2><p><b>Önemli:</b> Aşağıdaki örnek göl kurallarıdır. Zürichsee ile Greifensee/Pfäffikersee arasında fark vardır; akarsu ve kiralanmış av sahalarında ayrıca yerel hükümler geçerlidir.</p><h2>Zürichsee</h2><p>Alabalık: en az 40 cm, günlük 4 adet; Felchen: 25 cm, 10 adet; Seesaibling/Rötel: 25 cm, 5 adet; turna: günlük 5 adet; Egli/levrek: günlük 50 adet. Äsche yıl boyunca koruma altında. Koruma dönemleri: alabalık ve Seesaibling 1 Ekim–25 Aralık; Felchen 20 Kasım–31 Aralık.</p><h2>Greifensee ve Pfäffikersee</h2><p>Alabalık: 40 cm, günlük 2 adet; Felchen: 25 cm, 10 adet; turna: 45 cm, 5 adet; Zander: 40 cm, 5 adet; Egli: günlük 50 adet. Koruma dönemleri: alabalık 1 Ekim–25 Aralık; Felchen 20 Kasım–31 Aralık; turna 1 Mart–30 Nisan; Zander 1 Nisan–31 Mayıs.</p><p>Bu özet, Zürih kantonunun Ocak 2026 tarihli resmî bilgi notuna dayanır. Belirli av sahası, izin/patent, saat ve özel alan hükümlerini ayrıca kontrol et.</p>';
+  html+='<p><a target="_blank" rel="noopener" href="'+ruleSources.swiss[3].url+'">Resmî 2026 boy, adet ve yasak dönemleri PDF</a></p></div>';
+ } else {
+  html+='<div class="card"><h2>Diğer İsviçre kantonları</h2><p>İsviçre’de tek bir ülke çapı amatör av tablosu yeterli değildir. Balık stoklarının yönetimi, izinler, av araçları ve birçok uygulama kuralı kantonlarca belirlenir. Kanton ve su kütlesi belirtilmeden boy limiti veya yasak tarihini güvenilir biçimde veremem.</p><p>Balığa çıkmadan önce ilgili kantonun resmî balıkçılık dairesinden güncel patent/izin, tür, ölçü, günlük limit ve koruma dönemlerini kontrol et.</p></div>';
+ }
+ const src=country==='tr'?ruleSources.turkey:ruleSources.swiss.slice(0,3);
+ html+='<div class="card"><h2>Resmî kaynaklar</h2>'+src.map(s=>'<p><a target="_blank" rel="noopener" href="'+s.url+'">'+s.title+'</a></p>').join('')+'</div><small>Bilgi özeti yardımcı amaçlıdır; mevzuat ve yerel saha kuralları değişebilir. Av öncesi resmî metin ve izin belgesi esas alınır.</small>';
+ guideHost.innerHTML=html;
+ guideHost.querySelector('#ruleCountry').value=country;
+ const cs=guideHost.querySelector('#ruleCanton');if(cs)cs.value=canton;
+}
+guideHost.addEventListener('change',e=>{if(e.target.id==='ruleCountry')renderRules();if(e.target.id==='ruleCanton')renderRules()});
+renderRules();
 
 function logs(){$('logs').innerHTML=load('log').map(l=>`<div class="card"><b>${esc(l.f)}</b><br>${esc(l.b)}<br><small>${esc(l.d)}</small></div>`).join('')||'<p class="card">İlk avını ekle.</p>'}
 function addLog(){if(!$('lf').value)return;save('log',[{f:$('lf').value,b:$('lb').value,d:new Date().toLocaleString('tr')+(here?' • '+here.map(x=>x.toFixed(4)):'')},...load('log')]);$('lf').value=$('lb').value='';logs()}
