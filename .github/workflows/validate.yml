@@ -22,7 +22,6 @@ jobs:
           node tests/smoke.mjs
   browser:
     runs-on: ubuntu-24.04
-    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +34,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v22
         with:
           node-version: 22
       - run: node tests/live-api.mjs
