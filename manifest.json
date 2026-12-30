@@ -1,17 +1,10 @@
 {
-  "name": "Olta — Türkiye Balıkçılık Yardımcısı",
-  "short_name": "Olta",
+  "name": "YOLTA — Akıllı Balıkçılık Asistanı",
+  "short_name": "YOLTA",
+  "lang": "tr",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "background_color": "#061f29",
-  "theme_color": "#075366",
-  "description": "Türkiye amatör balıkçılığı için deniz tahmini, mera defteri, av günlüğü ve rehber.",
-  "icons": [
-    {
-      "src": "icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+  "background_color": "#f4f5f7",
+  "theme_color": "#f4f5f7",
+  "description": "Balıkçılık için hava, deniz, mera, günlük ve akıllı asistan."
 }
