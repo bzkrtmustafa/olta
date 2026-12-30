@@ -63,10 +63,58 @@ nav button.active{color:#087f83;background:#eaf4f0;box-shadow:inset 0 0 0 1px #d
 a{color:var(--sea-dark);overflow-wrap:anywhere;font-weight:600}.notice{font-size:12px;color:var(--muted)}
 @media(min-width:620px){main{padding:18px 18px 24px}.metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}nav{left:calc(50% - 390px);right:calc(50% - 390px);border:1px solid var(--line);border-radius:20px 20px 0 0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* Olta premium experience refresh */
+:root{--bg:#f2f5f3;--card:#fff;--ink:#102e35;--muted:#74868a;--sea:#087e7b;--sea-dark:#07545b;--accent:#e4b96e;--line:#e4ebe7;--shadow:0 12px 34px rgba(13,48,54,.065)}
+body{background:radial-gradient(ellipse at 50% -10%,#e3efea 0,transparent 42%),var(--bg);font-size:14px;letter-spacing:-.008em}
+.app-header{padding:calc(22px + env(safe-area-inset-top)) max(22px,calc((100vw - 740px)/2)) 22px;background:linear-gradient(135deg,#092c35 0%,#0b5157 58%,#0a7774 100%);min-height:240px}
+.app-header:after{width:270px;height:270px;right:-90px;top:-105px;border-color:rgba(255,255,255,.1);box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02)}
+.brand-row{position:relative;z-index:1;display:flex;align-items:center;gap:11px}
+.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#f1d49a,#d4a85d);color:#173b3c;font-size:25px;font-weight:900;font-family:Georgia,serif;box-shadow:0 5px 16px #001e2538}
+.app-header .eyebrow{font-size:9px;letter-spacing:.16em;color:#b8d8d1}
+.app-header h1{font-size:29px;letter-spacing:-.055em;margin:0}
+.app-header h1 span{color:#e9c47d}
+.header-pill{margin-left:auto;border:1px solid #ffffff38;border-radius:30px;padding:7px 10px;color:#e1f0e9;font-size:9px;font-weight:800;letter-spacing:.08em}
+.header-pill i{display:inline-block;width:6px;height:6px;background:#a8d8a7;border-radius:50%;margin:0 5px 1px 0;box-shadow:0 0 0 3px #a8d8a726}
+.header-copy{position:relative;z-index:1;margin:27px 0 21px!important;font-size:16px!important;line-height:1.5;color:#d2e4df!important;letter-spacing:-.025em}
+.header-copy strong{font-size:22px;color:#fff;font-weight:780;letter-spacing:-.04em}
+.header-foot{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;padding-top:13px;border-top:1px solid #ffffff26;color:#a9cbc3;font-size:8px;font-weight:800;letter-spacing:.1em}
+main{max-width:780px;padding:18px 15px calc(24px + env(safe-area-inset-bottom))}
+.welcome-block{display:flex;align-items:center;justify-content:space-between;padding:5px 4px 8px}
+.section-kicker{font-size:9px;font-weight:850;letter-spacing:.16em;color:#16827d}
+.welcome-block h2{font-size:25px;margin:3px 0 2px;letter-spacing:-.055em}
+.welcome-block p{font-size:12px;color:var(--muted);margin:0}
+.compass-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:17px;background:#e2efea;color:#087b77;font-size:31px;border:1px solid #d4e5dd}
+.card,.list-card{border:1px solid #e5ece8;border-radius:21px;padding:17px;margin:11px 0;box-shadow:0 9px 28px rgba(14,49,52,.055)}
+.card h2{font-size:17px;letter-spacing:-.035em;margin-bottom:12px}
+.card h2:after{content:"";display:block;width:25px;height:2px;background:var(--accent);border-radius:3px;margin-top:8px}
+#map{height:clamp(330px,49vh,490px);border-radius:17px;border:1px solid #dce8e2;box-shadow:inset 0 0 0 1px #fff}
+.map-actions{gap:7px}
+.map-actions button{font-size:12px;min-height:44px}
+button,input,textarea,select{border-radius:13px}
+button{letter-spacing:-.01em}
+.secondary{background:#f2f7f4;border-color:#dce8e2}
+.metric{border-radius:15px;background:linear-gradient(145deg,#f7faf8,#edf4f0);padding:13px}
+.metric strong{font-size:20px}
+#hourly{scrollbar-width:thin}
+.hour{border-radius:14px;background:#f6f9f7}
+.panel>h2{font-size:24px;letter-spacing:-.05em;margin:8px 3px 14px}
+#panel-spots .list-card,#panel-guide .list-card,#panel-journal .list-card{padding:17px;border-radius:18px}
+nav{gap:2px;padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:rgba(250,252,250,.94);border-top:1px solid #e3ebe6;box-shadow:0 -10px 30px rgba(13,48,54,.07)}
+nav button{font-size:9px;letter-spacing:-.02em;padding:10px 1px;min-height:43px}
+nav button.active{background:#e5f1eb;color:#08736f;box-shadow:inset 0 0 0 1px #d5e7dd}
+#toast{border:1px solid #ffffff22}
+@media(min-width:620px){.app-header{padding-left:max(26px,calc((100vw - 740px)/2));padding-right:max(26px,calc((100vw - 740px)/2));min-height:260px}.header-copy{margin-top:32px!important}.welcome-block{padding:8px 4px 10px}}
+@media(max-width:390px){.header-foot{font-size:7px}.header-pill{font-size:8px}.app-header{min-height:226px}.header-copy strong{font-size:20px}nav button{font-size:8px}}
+
 </style></head><body>
-<header><div class="eyebrow">Türkiye • Amatör balıkçılık</div><h1>Olta</h1><p>Denizi tanı, meranı kaydet, avını takip et.</p></header>
+<header class="app-header">
+ <div class="brand-row"><div class="brand-mark" aria-hidden="true">O</div><div><div class="eyebrow">TÜRKİYE • AMATÖR BALIKÇILIK</div><h1>Olta<span>.</span></h1></div><div class="header-pill"><i></i> SAHA MODU</div></div>
+ <p class="header-copy">Denizi oku. Doğru noktayı bul.<br><strong>Her avın bir hikâyesi olsun.</strong></p>
+ <div class="header-foot"><span>◉ MERA &amp; DENİZ REHBERİ</span><span>PLANLA&nbsp; · &nbsp;KEŞFET&nbsp; · &nbsp;KAYDET</span></div>
+</header>
 <main>
-<section id="panel-map" class="panel active">
+<section id="panel-map" class="panel active"><div class="welcome-block"><div><span class="section-kicker">BUGÜNÜN ROTASI</span><h2>Avlak keşfi</h2><p>Konumunu seç, koşulları incele ve meranı kaydet.</p></div><div class="compass-mark" aria-hidden="true">⌖</div></div>
  <div class="card"><h2>Avlak haritası</h2><p class="muted" id="selected-location">Haritadan bir noktaya dokun veya konumunu bul.</p><div id="map"></div><div class="map-actions"><button id="locate">Konumumu bul</button><button class="secondary" id="forecast-refresh">Tahmini yenile</button><button class="secondary" id="spot-refresh">Meraları yenile</button></div><small id="map-status">Harita hazırlanıyor…</small></div>
  <div class="card"><h2>Deniz ve hava</h2><div class="metric-grid" id="conditions"><div class="metric">Konum seçilince veriler görünür.</div></div><p id="forecast-updated" class="notice"></p><p class="notice">Deniz verisi: <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo Marine</a> • Harita: © OpenStreetMap contributors.</p><p id="safety" class="notice">Hava uyarıları için konum seç.</p></div>
  <div class="card"><h2>Önümüzdeki 24 saat</h2><div id="hourly"></div><p id="sun-times" class="notice"></p><p class="notice">Saatlik tahmin model verisidir; yerel istasyon ölçümü değildir.</p></div>
