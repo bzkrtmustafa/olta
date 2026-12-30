@@ -50,4 +50,11 @@ YEDEK VE GİZLİLİK
 - Başka telefona geçerken JSON yedeğini içe aktar.
 
 TEST
-GitHub Actions, JavaScript sözdizimi ve statik uygulama kontrollerini çalıştırır. Bu testler gerçek iPhone, GPS, ağ, harita görselleştirmesi veya AI uçtan uca testi değildir. Bu kontroller ayrıca gerçek cihazda yapılmalıdır.
+GitHub Actions şu kontrolleri çalıştırır:
+- JavaScript sözdizimi ve statik uygulama kontrolleri.
+- Chromium masaüstü ve iPhone 13 WebKit emülasyonunda gezinme, hedef tür listesi, konum izni akışı, harita nokta seçimi, tahmin kartları, mera/av günlüğü kaydı ve kalıcılığı, kontrol listesi ve JSON yedeği.
+- Chromium'da servis çalışanı ile uygulama kabuğunun çevrimdışı yeniden açılması. WebKit emülasyonunda çevrimdışı yeniden yükleme, test ortamındaki WebKit iç hatası nedeniyle atlanır.
+- Open-Meteo hava ve deniz API'lerinin İstanbul, İzmir ve Antalya koordinatlarında canlı istek kontrolü.
+- Worker CORS, erişim kodu, metin/görsel istek yapısı ve hata yanıtı için sahte AI binding kullanan birim testleri.
+
+Bunlar fiziksel iPhone Safari/GPS testi değildir. Harita kutucukları ve hava/deniz verileri tarayıcı testlerinde taklit edilir; gerçek API uçları ayrıca canlı olarak sorgulanır. Cloudflare hesabına bağlı gerçek AI modeli/Worker dağıtımı test edilmez. Fiziksel cihaz, gerçek harita kutucukları ve canlı AI bağlantısı ayrıca doğrulanmalıdır.
