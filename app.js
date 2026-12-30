@@ -188,6 +188,8 @@ async function classifyMapWater(lat,lon){
  const areas=(data.elements||[]).filter(x=>x.type==='area');
  const lakeArea=areas.find(x=>{const t=x.tags||{},w=t.water||'',name=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return ['lake','reservoir','pond'].includes(w)||(t.natural==='water'&&!['sea','ocean'].includes(w)&&!/(deniz|sea|ocean)/.test(name));});
  if(lakeArea)return {type:'lake',name:lakeArea.tags.name||lakeArea.tags['name:tr']||null,tags:lakeArea.tags};
+ const seaArea=areas.find(x=>{const t=x.tags||{},w=t.water||'',name=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return w==='sea'||w==='ocean'||/(deniz|sea|ocean)/.test(name);});
+ if(seaArea)return {type:'sea',name:seaArea.tags.name||seaArea.tags['name:tr']||null};
  const ways=(data.elements||[]).filter(x=>x.type==='way');
  for(const w of ways){
   const t=w.tags||{},g=w.geometry||[];
@@ -199,7 +201,7 @@ async function classifyMapWater(lat,lon){
  }
  const coasts=ways.filter(x=>x.tags?.natural==='coastline'&&x.geometry?.length>1);
  const nearest=nearestCoastSide(lat,lon,coasts);
- if(nearest&&nearest.dist<20000)return {type:nearest.cross>0?'sea':'land',distance:nearest.dist};
+ if(nearest&&nearest.dist<20000)return {type:nearest.cross<0?'sea':'land',distance:nearest.dist};
  return {type:'land'};
 }
 function lakeForName(name){
