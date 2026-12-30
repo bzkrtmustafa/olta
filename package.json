@@ -1,0 +1,1 @@
+{"name":"olta-turkiye","version":"1.0.0","private":true,"scripts":{"test":"playwright test","test:live":"node tests/live-api.mjs"},"devDependencies":{"@playwright/test":"1.58.2"}}
