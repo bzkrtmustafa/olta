@@ -220,6 +220,22 @@ function isSeaWaterTags(t){
  const w=(t.water||'').toLowerCase(),n=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');
  return ['sea','ocean'].includes(w)||/(deniz|sea|ocean)/.test(n);
 }
+async function classifyWaterByReverseGeocode(lat,lon){
+ const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&zoom=14&addressdetails=1';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+ try{
+  const response=await fetch(url,{signal:controller.signal,headers:{'Accept':'application/json'}});
+  if(!response.ok)throw Error('Konum servisi HTTP '+response.status);
+  const data=await response.json(),category=(data.category||data.class||'').toLowerCase(),type=(data.type||'').toLowerCase();
+  const address=data.address||{},label=[data.name,address.water,address.lake,address.reservoir,address.sea,address.ocean].filter(Boolean).join(' ').toLocaleLowerCase('tr-TR');
+  if(/^(lake|reservoir|pond|water)$/.test(type)||address.lake||address.reservoir)
+   return {type:'lake',name:data.name||address.lake||address.reservoir||null,confidence:'medium',source:'OpenStreetMap ters konum sorgusu'};
+  if(/^(sea|ocean|bay|strait)$/.test(type)||address.sea||address.ocean||/(marmara|karadeniz|ege denizi|akdeniz|boğazı|bogazi)/.test(label))
+   return {type:'sea',name:data.name||address.sea||address.ocean||null,confidence:'medium',source:'OpenStreetMap ters konum sorgusu'};
+  if(category==='natural'&&type==='coastline')return {type:'unknown',confidence:'low',source:'Kıyı çizgisi bulundu; tarafı doğrulanamadı'};
+  return null;
+ }finally{clearTimeout(timer);}
+}
 async function classifyMapWater(lat,lon){
  const point=lat.toFixed(6)+','+lon.toFixed(6);
  // Keep area-membership requests small; the previous 100 km coastline request
@@ -236,7 +252,13 @@ async function classifyMapWater(lat,lon){
  }
  // Fallback: small lake shoreline search plus a bounded coastline search.
  const nearbyQuery='[out:json][timeout:18];(way(around:250,'+point+')[natural=water];way(around:250,'+point+')[landuse=reservoir];way(around:250,'+point+')[water~"^(lake|reservoir|pond)$"];way(around:30000,'+point+')[natural=coastline];);out geom tags;';
- const nearby=await queryOverpass(nearbyQuery);
+ let nearby;
+ try{nearby=await queryOverpass(nearbyQuery);}
+ catch(overpassError){
+  try{const reverse=await classifyWaterByReverseGeocode(lat,lon);if(reverse)return reverse;}
+  catch(reverseError){throw Error('Harita kaynaklarına erişilemedi: '+(reverseError.message||overpassError.message));}
+  throw overpassError;
+ }
  const ways=(nearby.elements||[]).filter(x=>x.type==='way'&&x.geometry?.length>1);
  for(const way of ways){
   const tags=way.tags||{},ring=way.geometry||{};
@@ -248,7 +270,8 @@ async function classifyMapWater(lat,lon){
  const coast=ways.filter(x=>x.tags?.natural==='coastline');
  const nearest=nearestCoastSide(lat,lon,coast);
  if(nearest&&nearest.dist<=30000){
-  if(nearest.cross<0)return {type:'sea',name:null,distance:nearest.dist,confidence:nearest.dist<5000?'high':'medium',source:'Kıyı çizgisi yön analizi'};
+  // OSM coastline ways are oriented with water on their left-hand side.
+  if(nearest.cross>0)return {type:'sea',name:null,distance:nearest.dist,confidence:nearest.dist<5000?'high':'medium',source:'Kıyı çizgisi yön analizi'};
   if(nearest.dist<5000)return {type:'land',distance:nearest.dist,confidence:'high',source:'Kıyı çizgisi yön analizi'};
  }
  // A successful but inconclusive response is not proof of land.
