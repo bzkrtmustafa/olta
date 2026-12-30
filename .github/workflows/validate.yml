@@ -22,13 +22,13 @@ jobs:
           node tests/smoke.mjs
   browser:
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium webkit
       - run: npm test
   live-providers:
     runs-on: ubuntu-latest
