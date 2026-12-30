@@ -1,29 +1,25 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 const html=readFileSync('index.html','utf8');
 const app=readFileSync('app.js','utf8');
-const worker=readFileSync('worker.js','utf8');
 const sw=readFileSync('sw.js','utf8');
 const manifest=JSON.parse(readFileSync('manifest.json','utf8'));
 assert.match(html,/<html lang="tr">/);
+for (const id of ['s-home','s-weather','s-map','s-ai','s-journal','map','chat','catches','toast']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Missing YOLTA screen or element: '+id);
+}
+for (const tab of ['home','weather','map','ai','journal']) {
+  assert.ok(html.includes('data-screen="'+tab+'"'), 'Missing navigation tab: '+tab);
+}
 assert.ok(html.includes('./app.js'));
-assert.ok(html.includes('id="map"'));
-assert.ok(html.includes('id="panel-guide"'));
-assert.ok(html.includes('20260916-5.pdf'));
-assert.ok(html.includes('resmigazete.gov.tr'));
+assert.ok(html.includes('leaflet'));
+assert.ok(app.includes('api.open-meteo.com'));
 assert.ok(app.includes('marine-api.open-meteo.com'));
-assert.ok(app.includes('function exportData'));
-assert.ok(app.includes('function importData'));
-assert.ok(app.includes('function identifyFish'));
-assert.ok(app.includes('function renderChecklist'));
-assert.ok(worker.includes('Access-Control-Allow-Methods'));
-assert.ok(worker.includes("req.method==='OPTIONS'"));
-assert.ok(sw.includes('cache.addAll(SHELL)'));
+assert.ok(app.includes('navigator.geolocation'));
+assert.ok(app.includes('localStorage'));
+assert.ok(app.includes('function initMap'));
+assert.ok(app.includes('function renderCatches'));
+assert.ok(sw.includes('cache.addAll(CORE)'));
 assert.equal(manifest.display,'standalone');
-assert.ok(existsSync('icon.png'));
-const ids=new Set(html.split('id="').slice(1).map(s=>s.split('"')[0]));
-const refs=app.split("$('").slice(1).map(s=>s.split("'")[0]).filter(id=>!id.endsWith('-'));
-for(const id of refs) assert.ok(ids.has(id),'Missing HTML element id: '+id);
-for(const match of html.matchAll(/data-tab="([^"]+)"/g)) assert.ok(ids.has('panel-'+match[1]),'Missing tab panel: '+match[1]);
-assert.ok(!/Switzerland|Zürich|Kanton/i.test(html+app),'Non-Turkey content found');
-console.log('Olta smoke tests passed.');
+assert.match(manifest.name,/YOLTA/i);
+console.log('YOLTA smoke tests passed.');
