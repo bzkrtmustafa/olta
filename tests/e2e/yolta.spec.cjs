@@ -1,23 +1,32 @@
 const { test, expect } = require('@playwright/test');
 
-test('YOLTA renders its dashboard and five navigation tabs', async ({ page }) => {
+test('YOLTA renders its dashboard and five accessible icon navigation tabs', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('h1').first()).toContainText('Merhaba');
-  for (const label of ['Ana sayfa','Hava','Harita','YOLTA AI','Günlük']) {
-    await expect(page.locator('.nav button', { hasText: label })).toBeVisible();
+
+  const tabs = [
+    ['home', 'Ana sayfa'],
+    ['weather', 'Hava'],
+    ['map', 'Harita'],
+    ['ai', 'YOLTA AI'],
+    ['journal', 'Günlük'],
+  ];
+
+  for (const [screen, label] of tabs) {
+    const button = page.locator(`.nav button[data-screen="${screen}"]`);
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('aria-label', label);
+    await expect(button).toHaveAttribute('title', label);
+    await expect(button.locator('svg')).toBeVisible();
   }
 });
 
-test('bottom navigation switches between app screens', async ({ page }) => {
+test('bottom navigation switches between all app screens', async ({ page }) => {
   await page.goto('/');
-  await page.locator('[data-screen="weather"]').click();
-  await expect(page.locator('#s-weather')).toBeVisible();
-  await page.locator('[data-screen="ai"]').click();
-  await expect(page.locator('#s-ai')).toBeVisible();
-  await page.locator('[data-screen="journal"]').click();
-  await expect(page.locator('#s-journal')).toBeVisible();
-  await page.locator('[data-screen="home"]').click();
-  await expect(page.locator('#s-home')).toBeVisible();
+  for (const screen of ['weather', 'map', 'ai', 'journal', 'home']) {
+    await page.locator(`.nav button[data-screen="${screen}"]`).click();
+    await expect(page.locator(`#s-${screen}`)).toBeVisible();
+  }
 });
 
 test('journal validates and saves a catch locally', async ({ page }) => {
