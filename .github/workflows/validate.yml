@@ -5,17 +5,37 @@ on:
   pull_request:
     branches: [main]
 jobs:
-  validate:
+  static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Syntax checks
         run: |
           node --check app.js
           node --check sw.js
-          node --input-type=module -e "import fs from 'node:fs'; new Function(fs.readFileSync('worker.js','utf8').replace('export default','const worker ='));"
-      - name: Run static smoke tests
-        run: node tests/smoke.mjs
+          node --check tests/server.cjs
+          node --check tests/live-api.mjs
+          node --check playwright.config.cjs
+          node --input-type=commonjs -e "new Function(require('fs').readFileSync('worker.js','utf8').replace('export default','const worker ='));"
+      - run: node tests/smoke.mjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm test
+  live-providers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/live-api.mjs
