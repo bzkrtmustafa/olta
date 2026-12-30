@@ -60,4 +60,10 @@ test('fish encyclopedia separates freshwater and sea fish and shows legal status
   await expect(page.locator('#fish-list')).toContainText('Levrek');
   await expect(page.locator('#fish-list')).toContainText('Orfoz');
   await expect(page.locator('#fish-list')).toContainText('Av yasağı var');
+  await page.locator('[data-fish-status="banned"]').click();
+  await expect(page.locator('#fish-list')).toContainText('Orfoz');
+  await expect(page.locator('#fish-list')).not.toContainText('Levrek');
+  await page.locator('[data-fish-status="allowed"]').click();
+  await expect(page.locator('#fish-list')).toContainText('Levrek');
+  await expect(page.locator('#fish-list')).not.toContainText('Orfoz');
 });
