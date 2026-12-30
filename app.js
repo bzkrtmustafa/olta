@@ -88,6 +88,11 @@ const d=await json(u.toString()),p=Object.values(d?.query?.pages||{})[0],im=p?.i
 if(!im?.thumburl||bad.test(p.title+' '+(im.extmetadata?.ImageDescription?.value||'')))return null;
 return{src:im.thumburl,page:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(p.title).replace(/%3A/i,':'),title:p.title,credit:'Fotoğraf ve lisans bilgisi: Wikimedia Commons'};
 };
+// İstavrit için doğrulanmış, türe ait yüksek çözünürlüklü fotoğrafı önceliklendir.
+if(f.latin==='Trachurus trachurus'){
+const image=await fileInfo('Jurel (Trachurus trachurus), Parque natural de la Arrábida, Portugal, 2023-07-28, DD 43.jpg');
+if(image)return{...image,credit:'Fotoğraf: Diego Delso (delso.photo) · CC BY-SA 4.0 · Wikimedia Commons'};
+}
 // First use the lead photograph of the exact species article, but only when the file is hosted on Commons.
 for(const lang of ['tr','en']){
 for(const title of [...new Set([f.wiki,f.latin].filter(Boolean))]){
