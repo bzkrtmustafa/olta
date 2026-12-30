@@ -40,13 +40,14 @@ function setTab(id){
 }
 function initMap(){
  if(!window.L){$('map-status').textContent='Harita yüklenemedi. İnternet bağlantısını kontrol et.';return}
- map=L.map('map').setView([39,35],5);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+ map=L.map('map',{zoomControl:false,scrollWheelZoom:true}).setView([39,35],5);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
+ L.control.zoom({position:'topright'}).addTo(map);
  map.on('click',e=>selectPoint(e.latlng.lat,e.latlng.lng));
  const last=read('lastPosition',null);
  if(Array.isArray(last)&&last.length===2){position={lat:last[0],lon:last[1]};map.setView(last,11);putMarker(last[0],last[1]);loadForecast(last[0],last[1])}
 }
-function putMarker(lat,lon){if(!map)return;if(marker)marker.setLatLng([lat,lon]);else marker=L.marker([lat,lon]).addTo(map)}
+function putMarker(lat,lon){if(!map)return;const pin=L.divIcon({className:'olta-map-pin',html:'<span></span>',iconSize:[24,24],iconAnchor:[12,12]});if(marker)marker.setLatLng([lat,lon]);else marker=L.marker([lat,lon],{icon:pin,keyboard:true,title:'Seçili avlak noktası'}).addTo(map)}
 async function selectPoint(lat,lon){
  if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
  position={lat,lon};write('lastPosition',[lat,lon]);putMarker(lat,lon);
