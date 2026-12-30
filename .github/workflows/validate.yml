@@ -1,12 +1,12 @@
 name: YOLTA validation
-on:
+"on":
   push:
     branches: [main, work/yolta-from-scratch]
   pull_request:
     branches: [main]
 jobs:
   static:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +21,7 @@ jobs:
           node --check playwright.config.cjs
           node tests/smoke.mjs
   browser:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm test
   live-providers:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
