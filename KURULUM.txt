@@ -1,0 +1,8 @@
+Hepsi ücretsiz planlarda çalışır.
+1) dash.cloudflare.com hesabı aç. Workers & Pages > Pages > dosya yükleyerek index.html, sw.js, manifest.json, icon.png, cover.jpg yükle.
+2) Worker oluştur, worker.js'i yapıştır. ORIGIN = Pages adresin (sonda / yok).
+   Settings: Workers AI bağlantısı ekle (adı AI), APP_KEY adlı secret ekle (uzun bir şifre).
+   Ücretli plana geçme; günlük ücretsiz hak dolunca yapay zeka ertesi güne kadar durur.
+3) index.html'de API='' satırına Worker adresini yaz, Pages'e tekrar yükle.
+4) iPhone: Safari'de aç > Paylaş > Ana Ekrana Ekle.
+İkon ve kapakta fotoğrafın hazır (icon.png, cover.jpg).
