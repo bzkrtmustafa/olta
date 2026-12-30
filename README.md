@@ -1,25 +1,23 @@
-# Olta — Türkiye Balıkçılık Yardımcısı
+# YOLTA — Akıllı Balıkçılık Asistanı
 
-Türkiye amatör balıkçılığı için mobil uyumlu web uygulaması.
+YOLTA, balıkçılık deneyimini tek yerde birleştirmek için sıfırdan başlatılan mobil öncelikli web uygulamasıdır.
 
-## Özellikler
-- Haritadan nokta seçme ve GPS konumu
-- Open-Meteo hava ve deniz koşulları, 24 saatlik görünüm
-- Model tabanlı güvenlik uyarıları (seyir/can güvenliği garantisi değildir)
-- Hedef türe göre takım/yem önerileri
-- Türkiye tür rehberi ve resmî mevzuat bağlantıları
-- Kayıtlı meralar ve av geçmişine göre yerel istatistik
-- Fotoğraflı av günlüğü
-- Av hazırlık kontrol listesi
-- JSON yedekleme ve geri yükleme
-- İsteğe bağlı Cloudflare Workers AI sohbeti ve fotoğraftan tür tahmini
-- PWA ana ekrana ekleme ve temel çevrimdışı kabuk
+## İlk prototip
+- iOS esintili mobil tasarım ve alt navigasyon
+- GPS ve haritadan konum seçimi
+- Open-Meteo hava ve deniz tahminleri
+- Kişisel mera kaydı
+- Yerel balıkçılık öneri asistanı (henüz gerçek üretken AI değildir)
+- Fotoğraflı av günlüğü ve JSON yedekleme
+- PWA/çevrimdışı kabuk
 
-## Kurulum
-Detaylar için [KURULUM.txt](KURULUM.txt) dosyasına bakın.
+## Yol haritası
+1. Tasarım sistemi ve temel navigasyon
+2. Tahmin kalitesi, favori noktalar ve hava uyarıları
+3. Tür rehberi ve doğrulanmış mevzuat veri tabanı
+4. Güvenli sunucu tarafı AI ve fotoğraftan tür tahmini
+5. Takım envanteri, av planlayıcı ve kontrol listesi
+6. Av istatistikleri, bulut yedekleme ve eşitleme
+7. Erişilebilirlik, çok dil ve otomatik testler
 
-## Mevzuat ve veri uyarısı
-Tür rehberi resmî yasal limit tablosu değildir. Güncel boy, adet, dönem ve alan kısıtları için Resmî Gazete ve Tarım ve Orman Bakanlığı duyuruları esas alınmalıdır. Deniz modeli kıyı ve boğazlarda hatalı olabilir; navigasyon veya güvenlik için kullanılmaz.
-
-## Testler
-GitHub Actions; statik kontroller, Worker birim testleri, Chromium masaüstü ve iPhone 13 WebKit emülasyonunda Playwright tarayıcı testleri ve İstanbul/İzmir/Antalya koordinatlarında canlı Open-Meteo API kontrolleri çalıştırır. Fiziksel iPhone Safari/GPS ve gerçek Cloudflare AI dağıtımı bu testlerin dışındadır. Chromium'da çevrimdışı uygulama kabuğu testi yapılır; WebKit çevrimdışı yeniden yükleme testi test motorundaki iç hata nedeniyle atlanır.
+Kişisel veriler varsayılan olarak cihaz tarayıcısında saklanır. Tahminler güvenlik garantisi değildir. Dış servisler: Open-Meteo, CARTO/OSM, Leaflet.
