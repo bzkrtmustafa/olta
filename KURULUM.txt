@@ -57,4 +57,4 @@ GitHub Actions şu kontrolleri çalıştırır:
 - Open-Meteo hava ve deniz API'lerinin İstanbul, İzmir ve Antalya koordinatlarında canlı istek kontrolü.
 - Worker CORS, erişim kodu, metin/görsel istek yapısı ve hata yanıtı için sahte AI binding kullanan birim testleri.
 
-Bunlar fiziksel iPhone Safari/GPS testi değildir. Harita kutucukları ve hava/deniz verileri tarayıcı testlerinde taklit edilir; gerçek API uçları ayrıca canlı olarak sorgulanır. Cloudflare hesabına bağlı gerçek AI modeli/Worker dağıtımı test edilmez. Fiziksel cihaz, gerçek harita kutucukları ve canlı AI bağlantısı ayrıca doğrulanmalıdır.
+Bunlar fiziksel iPhone Safari/GPS testi değildir. Etkileşim testlerinde harita kutucukları ve hava/deniz yanıtları taklit edilir; ayrıca Chromium'da gerçek Leaflet CDN dosyası ve bir OpenStreetMap kutucuğu yüklenerek kontrol edilir. Open-Meteo API uçları İstanbul, İzmir ve Antalya'da canlı olarak sorgulanır. Cloudflare hesabına bağlı gerçek AI modeli/Worker dağıtımı test edilmez. Fiziksel cihaz, gerçek harita kutucukları ve canlı AI bağlantısı ayrıca doğrulanmalıdır.
