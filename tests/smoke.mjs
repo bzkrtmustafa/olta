@@ -22,7 +22,7 @@ assert.ok(sw.includes('cache.addAll(SHELL)'));
 assert.equal(manifest.display,'standalone');
 assert.ok(existsSync('icon.png'));
 const ids=new Set(html.split('id="').slice(1).map(s=>s.split('"')[0]));
-const refs=app.split("$('").slice(1).map(s=>s.split("'")[0]);
+const refs=app.split("$('").slice(1).map(s=>s.split("'")[0]).filter(id=>!id.endsWith('-'));
 for(const id of refs) assert.ok(ids.has(id),'Missing HTML element id: '+id);
 for(const match of html.matchAll(/data-tab="([^"]+)"/g)) assert.ok(ids.has('panel-'+match[1]),'Missing tab panel: '+match[1]);
 assert.ok(!/Switzerland|Zürich|Kanton/i.test(html+app),'Non-Turkey content found');
