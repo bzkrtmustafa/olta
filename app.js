@@ -182,26 +182,38 @@ function nearestCoastSide(lat,lon,ways){
  }}
  return best;
 }
-async function classifyMapWater(lat,lon){
- const q='[out:json][timeout:25];is_in('+lat+','+lon+')->.inside;(area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond|sea|ocean)$"];);out tags center;way(around:100,'+lat+','+lon+')[natural=water];way(around:100,'+lat+','+lon+')[landuse=reservoir];way(around:100,'+lat+','+lon+')[water~"^(lake|reservoir|pond)$"];out geom tags;way(around:20000,'+lat+','+lon+')[natural=coastline];out geom;';
- const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
- const areas=(data.elements||[]).filter(x=>x.type==='area');
- const lakeArea=areas.find(x=>{const t=x.tags||{},w=t.water||'',name=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return ['lake','reservoir','pond'].includes(w)||(t.natural==='water'&&!w&&!/(deniz|sea|ocean)/.test(name));});
- if(lakeArea)return {type:'lake',name:lakeArea.tags.name||lakeArea.tags['name:tr']||null,tags:lakeArea.tags};
- const seaArea=areas.find(x=>{const t=x.tags||{},w=t.water||'',name=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return w==='sea'||w==='ocean'||/(deniz|sea|ocean)/.test(name);});
- if(seaArea)return {type:'sea',name:seaArea.tags.name||seaArea.tags['name:tr']||null};
- const ways=(data.elements||[]).filter(x=>x.type==='way');
- for(const w of ways){
-  const t=w.tags||{},g=w.geometry||[];
-  if(!g.length)continue;
-  const nm=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR'),isLake=(t.landuse==='reservoir'||['lake','reservoir','pond'].includes(t.water)||(t.natural==='water'&&!t.water&&!/(deniz|sea|ocean)/.test(nm)));
-  if(!isLake)continue;
-  const closed=g.length>3&&Math.abs(g[0].lat-g[g.length-1].lat)<0.00001&&Math.abs(g[0].lon-g[g.length-1].lon)<0.00001;
-  if(closed&&pointInRing(lat,lon,g))return {type:'lake',name:t.name||t['name:tr']||null,tags:t};
+function pointToRingDistance(lat,lon,ring){
+ const sx=111320*Math.cos(lat*Math.PI/180),sy=111320;let best=Infinity;
+ for(let i=1;i<ring.length;i++){
+  const p=ring[i-1],q=ring[i],ax=(p.lon-lon)*sx,ay=(p.lat-lat)*sy,bx=(q.lon-lon)*sx,by=(q.lat-lat)*sy,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+  const t=l2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)):0;
+  best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy));
  }
- const coasts=ways.filter(x=>x.tags?.natural==='coastline'&&x.geometry?.length>1);
- const nearest=nearestCoastSide(lat,lon,coasts);
- if(nearest&&nearest.dist<20000)return {type:nearest.cross<0?'sea':'land',distance:nearest.dist};
+ return best;
+}
+async function classifyMapWater(lat,lon){
+ // First use OSM area membership (works for mapped multipolygon lakes), then inspect
+ // nearby lake shorelines so a tap up to 100 m from the mapped water edge is accepted.
+ const q='[out:json][timeout:25];is_in('+lat+','+lon+')->.inside;(area.inside[natural=water];area.inside[water~"^(lake|reservoir|pond|sea|ocean)$"];);out tags center;way(around:100,'+lat+','+lon+')[natural=water];way(around:100,'+lat+','+lon+')[landuse=reservoir];way(around:100,'+lat+','+lon+')[water~"^(lake|reservoir|pond)$"];out geom tags;way(around:100000,'+lat+','+lon+')[natural=coastline];out geom;';
+ const data=await json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+ const elements=data.elements||[],areas=elements.filter(x=>x.type==='area');
+ const isLakeTags=t=>{const w=t.water||'',n=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return ['lake','reservoir','pond'].includes(w)||t.landuse==='reservoir'||(t.natural==='water'&&!w&&!/(deniz|sea|ocean)/.test(n));};
+ const isSeaTags=t=>{const w=t.water||'',n=(t.name||t['name:tr']||'').toLocaleLowerCase('tr-TR');return w==='sea'||w==='ocean'||/(deniz|sea|ocean)/.test(n);};
+ const lakeArea=areas.find(x=>isLakeTags(x.tags||{}));
+ if(lakeArea)return {type:'lake',name:lakeArea.tags.name||lakeArea.tags['name:tr']||null,tags:lakeArea.tags};
+ const seaArea=areas.find(x=>isSeaTags(x.tags||{}));
+ if(seaArea)return {type:'sea',name:seaArea.tags.name||seaArea.tags['name:tr']||null};
+ const ways=elements.filter(x=>x.type==='way'&&x.geometry?.length>1);
+ for(const w of ways){
+  const t=w.tags||{},g=w.geometry||[];if(!isLakeTags(t))continue;
+  const closed=g.length>3&&Math.abs(g[0].lat-g[g.length-1].lat)<0.00001&&Math.abs(g[0].lon-g[g.length-1].lon)<0.00001;
+  if(closed&&(pointInRing(lat,lon,g)||pointToRingDistance(lat,lon,g)<=100))return {type:'lake',name:t.name||t['name:tr']||null,tags:t};
+ }
+ const coast=ways.filter(x=>x.tags?.natural==='coastline');
+ const nearest=nearestCoastSide(lat,lon,coast);
+ // Coastline ways are directed with land on their left and sea on their right.
+ // A 100 km search supports offshore taps while still requiring coastline evidence.
+ if(nearest&&nearest.dist<100000)return {type:nearest.cross<0?'sea':'land',distance:nearest.dist};
  return {type:'land'};
 }
 function lakeForName(name){
