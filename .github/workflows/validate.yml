@@ -1,0 +1,42 @@
+name: Olta validation
+on:
+  push:
+    branches: [main, work/olta-ilk-gelistirmeler]
+  pull_request:
+    branches: [main]
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check app.js
+          node --check sw.js
+          node --check tests/server.cjs
+          node --check tests/live-api.mjs
+          node --test tests/worker.test.mjs
+          node --check playwright.config.cjs
+          node --input-type=commonjs -e "new Function(require('fs').readFileSync('worker.js','utf8').replace('export default','const worker ='));"
+      - run: node tests/smoke.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm test
+  live-providers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/live-api.mjs

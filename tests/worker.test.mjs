@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('../worker.js',import.meta.url),'utf8');
+const moduleUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+const {default:worker}=await import(moduleUrl);
+const ORIGIN='https://SENIN-SITEN.pages.dev';
+const env=(run=async()=>({response:'Deneme yanıtı'}))=>({APP_KEY:'test-secret',AI:{run}});
+const request=(method='POST',body={key:'test-secret',text:'Levrek için yem?'},origin=ORIGIN)=>new Request('https://worker.example/ai',{method,headers:{Origin:origin,'Content-Type':'application/json'},body:method==='POST'?JSON.stringify(body):undefined});
+test('CORS preflight returns 204 and exact origin',async()=>{const r=await worker.fetch(request('OPTIONS'),env());assert.equal(r.status,204);assert.equal(r.headers.get('Access-Control-Allow-Origin'),ORIGIN);assert.match(r.headers.get('Access-Control-Allow-Methods'),/POST/);});
+test('rejects unapproved origins',async()=>{const r=await worker.fetch(request('POST',{},'https://evil.example'),env());assert.equal(r.status,404)});
+test('rejects invalid access key',async()=>{const r=await worker.fetch(request('POST',{key:'wrong',text:'hi'}),env());assert.equal(r.status,403)});
+test('rejects malformed JSON',async()=>{const r=await worker.fetch(new Request('https://worker.example/ai',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json'},body:'{bad'}),env());assert.equal(r.status,400)});
+test('passes Turkish text to the configured AI model',async()=>{let captured;const r=await worker.fetch(request(),env(async(model,input)=>{captured={model,input};return{response:'Levrek için silikon yem.'}}));assert.equal(r.status,200);assert.equal((await r.json()).answer,'Levrek için silikon yem.');assert.equal(captured.model,'@cf/meta/llama-4-scout-17b-16e-instruct');assert.equal(captured.input.messages[1].content,'Levrek için yem?')});
+test('sends inline image data as multimodal content',async()=>{let captured;const r=await worker.fetch(request('POST',{key:'test-secret',text:'Balığı tanı',image:'YWJj'}),env(async(model,input)=>{captured=input;return{response:'Olası tür: levrek.'}}));assert.equal(r.status,200);const content=captured.messages[1].content;assert.equal(content[0].type,'text');assert.equal(content[1].type,'image_url');assert.equal(content[1].image_url.url,'data:image/jpeg;base64,YWJj')});
+test('maps AI provider failures to 502',async()=>{const r=await worker.fetch(request(),env(async()=>{throw Error('provider down')}));assert.equal(r.status,502)});
