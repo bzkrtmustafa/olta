@@ -236,7 +236,7 @@ async function classifyWaterByReverseGeocode(lat,lon){
   return null;
  }finally{clearTimeout(timer);}
 }
-async function classifyMapWater(lat,lon){
+async function classifyMapWater(lat,lon){\n if(window.YOLTA_AI_API_URL){try{const response=await fetch(window.YOLTA_AI_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat,lon})});if(!response.ok)throw Error('AI API HTTP '+response.status);const result=await response.json();if(['sea','lake','land','unknown'].includes(result.type))return {...result,ai:true};throw Error('AI API yanıtı geçersiz');}catch(error){console.warn('YOLTA AI sınıflandırması kullanılamadı; harita veri sınıflandırmasına geçiliyor.',error);}}
  const point=lat.toFixed(6)+','+lon.toFixed(6);
  // Keep area-membership requests small; the previous 100 km coastline request
  // returned too much geometry and frequently timed out on public Overpass servers.
