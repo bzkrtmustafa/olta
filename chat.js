@@ -1,10 +1,10 @@
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(200).json({ answer: 'Teknik hata: anahtar yok' });
   const origin = req.headers.origin;
   if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: 'Forbidden' });
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return res.status(503).json({ error: 'AI is not configured' });
   const question = String(req.body?.question || '').trim().slice(0, 500);
   const context = String(req.body?.context || '').slice(0, 300);
   if (!question) return res.status(400).json({ error: 'Question is required' });
@@ -21,15 +21,12 @@ export default async function handler(req, res) {
     });
     if (!r.ok) {
       const info = await r.json().catch(() => null);
-      throw new Error('Gemini HTTP ' + r.status + ' ' + (info?.error?.status || ''));
+      return res.status(200).json({ answer: 'Teknik hata: Gemini ' + r.status + ' ' + (info?.error?.status || '') });
     }
     const data = await r.json();
     const answer = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-    if (!answer) throw new Error('Empty answer');
-    return res.status(200).json({ answer });
+    return res.status(200).json({ answer: answer || 'Teknik hata: boş yanıt' });
   } catch (e) {
-    const reason = /^(Gemini HTTP|Empty answer)/.test(e.message) ? e.message : e.name;
-    console.error('chat failed:', reason);
-    return res.status(200).json({ answer: 'Teknik hata: ' + reason });
+    return res.status(200).json({ answer: 'Teknik hata: ' + e.name });
   }
 }
