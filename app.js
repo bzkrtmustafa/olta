@@ -236,7 +236,11 @@ async function classifyWaterByReverseGeocode(lat,lon){
   return null;
  }finally{clearTimeout(timer);}
 }
-async function classifyMapWater(lat,lon){
+async function classifyMapWater(lat,lon){let result=null,failure=null;try{result=await classifyByMap(lat,lon)}catch(e){failure=e}
+ if(result&&result.type!=='unknown')return result;
+ try{const get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();return r.json()};const q='latitude='+lat+'&longitude='+lon;const [h,m]=await Promise.all([get('https://api.open-meteo.com/v1/elevation?'+q),get('https://marine-api.open-meteo.com/v1/marine?'+q+'&current=wave_height')]);if(h.elevation?.[0]<=0&&m.current?.wave_height!=null)return {type:'sea',name:null,confidence:'low',source:'Yükseklik ve dalga verisine göre tahmin'}}catch{}
+ if(result)return result;throw failure||Error('Su türü belirlenemedi')}
+async function classifyByMap(lat,lon){
  if(window.YOLTA_AI_API_URL){try{const response=await fetch(window.YOLTA_AI_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat,lon})});if(!response.ok)throw Error('AI API HTTP '+response.status);const result=await response.json();if(['sea','lake','land','unknown'].includes(result.type))return {...result,ai:true};throw Error('AI API yanıtı geçersiz');}catch(error){console.warn('YOLTA AI sınıflandırması kullanılamadı; harita veri sınıflandırmasına geçiliyor.',error);}}
  const point=lat.toFixed(6)+','+lon.toFixed(6);
  // Keep area-membership requests small; the previous 100 km coastline request
