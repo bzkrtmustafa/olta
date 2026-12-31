@@ -1,10 +1,10 @@
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(200).json({ answer: 'Teknik hata: anahtar yok' });
   const origin = req.headers.origin;
   if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: 'Forbidden' });
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return res.status(503).json({ error: 'AI is not configured' });
   const question = String(req.body?.question || '').trim().slice(0, 500);
   const context = String(req.body?.context || '').slice(0, 300);
   if (!question) return res.status(400).json({ error: 'Question is required' });
@@ -19,12 +19,14 @@ export default async function handler(req, res) {
         contents: [{ role: 'user', parts: [{ text: (context ? 'Koşullar: ' + context + '\n' : '') + 'Soru: ' + question }] }]
       })
     });
-    if (!r.ok) throw new Error('Provider HTTP ' + r.status);
+    if (!r.ok) {
+      const info = await r.json().catch(() => null);
+      return res.status(200).json({ answer: 'Teknik hata: Gemini ' + r.status + ' ' + (info?.error?.status || '') });
+    }
     const data = await r.json();
     const answer = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-    if (!answer) throw new Error('Empty answer');
-    return res.status(200).json({ answer });
-  } catch {
-    return res.status(502).json({ error: 'AI request failed' });
+    return res.status(200).json({ answer: answer || 'Teknik hata: boş yanıt' });
+  } catch (e) {
+    return res.status(200).json({ answer: 'Teknik hata: ' + e.name });
   }
 }
