@@ -17,7 +17,7 @@ YOLTA, balıkçılık planlamasını mobil öncelikli bir web uygulamasında bir
 - `npm run test:live` — dış hava/deniz sağlayıcılarına canlı bağlantı testi
 
 ## Dağıtım ve yapılandırma
-Vercel sunucu fonksiyonları `api/` altında bulunur. `GEMINI_API_KEY` sunucu tarafında gizli ortam değişkeni olarak tanımlanmalıdır. İsteğe bağlı `GEMINI_MODEL` model seçimini, `APP_ORIGIN` ise izin verilen PWA kökenini belirler. Tarayıcı istemcisi AI isteklerini `https://olta-yolta.vercel.app` API kökenine gönderir.
+Vercel sunucu fonksiyonları `api/` altında bulunur. `GEMINI_API_KEY` sunucu tarafında gizli ortam değişkeni olarak tanımlanmalıdır. İsteğe bağlı `GEMINI_MODEL` model seçimini, `APP_ORIGIN` ise izin verilen PWA kökenini belirler. Tarayıcı istemcisi AI isteklerini `https://olta-omega.vercel.app` API kökenine gönderir.
 
 API uçlarında köken denetimi ve sunucu örneği başına istek sınırı vardır. Bu bellek içi sınır, çoklu sunucu örnekleri arasında küresel kota garantisi sağlamaz; üretim ölçeğinde paylaşımlı Redis/Upstash tabanlı sınırlama önerilir.
 
