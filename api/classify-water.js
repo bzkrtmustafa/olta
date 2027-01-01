@@ -1,11 +1,16 @@
+import { configureApiCors, takeRateLimit } from "../lib/rate-limit.mjs";
+
 export default async function handler(req, res) {
-  const origin = process.env.APP_ORIGIN;
-  if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!configureApiCors(req, res)) return res.status(403).json({ error: "Forbidden origin" });
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (Number(req.headers?.["content-length"] || 0) > 2048) return res.status(413).json({ error: "Request too large" });
+
+  const rate = takeRateLimit(req, "classify-water", 8, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfter));
+    return res.status(429).json({ error: "Too many classification requests; try again later" });
+  }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'Gemini service is not configured' });
