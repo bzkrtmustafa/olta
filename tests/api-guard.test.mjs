@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guardApiRequest } from '../lib/api-guard.js';
+import { readFile } from 'node:fs/promises';
+const guardSource = await readFile(new URL('../lib/api-guard.js', import.meta.url), 'utf8');
+const { guardApiRequest } = await import('data:text/javascript;base64,' + Buffer.from(guardSource).toString('base64'));
 
 function response() {
   const headers = {};
