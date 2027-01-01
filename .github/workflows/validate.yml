@@ -19,6 +19,7 @@ jobs:
           node --check tests/server.cjs
           node --check tests/live-api.mjs
           node --check playwright.config.cjs
+          node --test tests/api-guard.test.mjs
           node tests/smoke.mjs
   browser:
     runs-on: ubuntu-latest
