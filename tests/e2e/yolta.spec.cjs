@@ -55,7 +55,8 @@ test('fish encyclopedia separates freshwater and sea fish and shows legal status
   await page.locator('[data-screen="encyclopedia"]').click();
   await expect(page.locator('#s-encyclopedia')).toBeVisible();
   await expect(page.locator('#fish-list')).toContainText('Sazan');
-  await expect(page.locator('#fish-list')).toContainText('Av serbest');
+  await expect(page.locator('#fish-list')).toContainText('Genel kurala göre serbest');
+  await expect(page.locator('#fish-list')).toContainText('Bölgesel içsu yasağı için avlanacağın ili seç.');
   await page.locator('[data-fish-type="sea"]').click();
   await expect(page.locator('#fish-list')).toContainText('Levrek');
   await expect(page.locator('#fish-list')).toContainText('Orfoz');
