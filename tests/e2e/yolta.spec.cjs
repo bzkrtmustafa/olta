@@ -57,13 +57,14 @@ test('regional freshwater rules require a province and do not infer a nationwide
   const list = page.locator('#fish-list');
   await expect(list).toContainText('Sazan');
   await expect(list).toContainText('İl seçimi gerekli');
-  await expect(list).not.toContainText('Av yasağı var');
+  const sazan = page.locator('.fish-card').filter({ has: page.locator('h3', { hasText: 'Sazan' }) });
+  await expect(sazan.locator('.fish-status')).toHaveText('İl seçimi gerekli');
   await page.locator('[data-fish-status="allowed"]').click();
   await expect(list).not.toContainText('Sazan');
   await page.locator('[data-fish-status="all"]').click();
   await page.locator('#fish-province').selectOption({ label: 'İstanbul' });
   await expect(list).toContainText('Sazan');
-  await expect(list).toContainText('Av yasağı var');
+  await expect(sazan.locator('.fish-status')).toHaveText('Av yasağı var');
 });
 
 test('fish encyclopedia separates freshwater and sea fish and shows legal status', async ({ page }) => {
