@@ -85,3 +85,36 @@ test('fish encyclopedia separates freshwater and sea fish and shows legal status
   await expect(page.locator('#fish-list')).toContainText('Levrek');
   await expect(page.locator('#fish-list')).not.toContainText('Orfoz');
 });
+
+
+test('journal restores a validated JSON backup and refreshes visible records', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-screen="journal"]').click();
+  page.once('dialog', dialog => dialog.accept());
+  const backup = { version: 1, spots: [{ name: 'Test merası', lat: 41.01, lon: 29.02 }], catches: [{ name: 'Test levreği', length: '35', date: '2027-01-01T10:00:00.000Z' }], point: { lat: 41.01, lon: 29.02 } };
+  await page.locator('#restore-file').setInputFiles({ name: 'yolta-yedek.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.locator('#catches')).toContainText('Test levreği');
+  await expect(page.locator('#spots')).toContainText('Test merası');
+});
+
+test('invalid backup is rejected without overwriting existing local records', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-screen="journal"]').click();
+  await page.evaluate(() => localStorage.setItem('yolta.v1.catches', JSON.stringify([{ name: 'Mevcut kayıt' }])));
+  await page.reload();
+  await page.locator('[data-screen="journal"]').click();
+  await page.locator('#restore-file').setInputFiles({ name: 'bozuk.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ catches: 'invalid', spots: [] })) });
+  await expect(page.locator('#catches')).toContainText('Mevcut kayıt');
+  await expect(page.locator('#toast')).toContainText('Yedek dosyası geçersiz');
+});
+
+test('weather failure clears stale values and shows an actionable error', async ({ page }) => {
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 41.0082, longitude: 28.9784 });
+  await page.route('https://api.open-meteo.com/v1/forecast**', route => route.abort());
+  await page.goto('/');
+  await page.locator('[data-screen="weather"]').click();
+  await page.locator('#locate').click();
+  await expect(page.locator('#metrics')).toContainText('Hava tahmini alınamadı');
+  await expect(page.locator('#temp')).toHaveText('—°');
+});
