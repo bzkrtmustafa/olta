@@ -1,1 +1,1 @@
-{"name":"yolta","version":"1.0.0","private":true,"scripts":{"test":"playwright test","test:live":"node tests/live-api.mjs","test:api":"node --experimental-default-type=module --test tests/api-guard.test.mjs"},"devDependencies":{"@playwright/test":"1.58.2"}}
+{"name":"yolta","version":"1.0.0","private":true,"scripts":{"test":"playwright test","test:live":"node tests/live-api.mjs","test:api":"node --test tests/api-guard.test.mjs"},"devDependencies":{"@playwright/test":"1.58.2"}}
