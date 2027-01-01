@@ -1,11 +1,11 @@
+import { guardApiRequest } from '../lib/api-guard.js';
+
 export default async function handler(req, res) {
-  const origin = process.env.APP_ORIGIN;
-  if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'OPTIONS') return res.status(204).end();
+  const guard = guardApiRequest(req, res, { limit: 5, windowMs: 60000 });
+  if (!guard.ok) return res.status(guard.status).json({ error: guard.error, retryAfter: guard.retryAfter });
+  if (guard.preflight) return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) return res.status(415).json({ error: 'Content-Type must be application/json' });
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'Gemini service is not configured' });
