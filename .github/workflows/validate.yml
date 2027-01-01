@@ -20,6 +20,7 @@ jobs:
           node --check tests/live-api.mjs
           node --check playwright.config.cjs
           node tests/smoke.mjs
+          node tests/api-security.mjs
   browser:
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.58.2-noble
