@@ -8,7 +8,7 @@ function response() {
   const headers = {};
   return { headers, setHeader(name, value) { headers[name] = value; } };
 }
-function request({ origin, ip = '198.51.100.10', method = 'POST', host = 'olta-yolta.vercel.app' } = {}) {
+function request({ origin, ip = '198.51.100.10', method = 'POST', host = 'olta-omega.vercel.app' } = {}) {
   return { method, headers: { ...(origin ? { origin } : {}), host, 'x-forwarded-for': ip } };
 }
 
@@ -46,4 +46,12 @@ test('rate limits repeated requests from the same client IP', () => {
   const limited = guardApiRequest(req, res, { limit: 2, windowMs: 60000 });
   assert.equal(limited.status, 429);
   assert.ok(Number(res.headers['Retry-After']) > 0);
+});
+
+
+test('allows canonical public Vercel API origin', () => {
+  const res = response();
+  const result = guardApiRequest(request({ origin: 'https://olta-omega.vercel.app' }), res);
+  assert.equal(result.ok, true);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], 'https://olta-omega.vercel.app');
 });
