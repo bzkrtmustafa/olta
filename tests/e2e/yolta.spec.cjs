@@ -50,6 +50,23 @@ test('map screen opens with a visible map surface and status', async ({ page }) 
 });
 
 
+test('regional freshwater rules require a province and do not infer a nationwide ban', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-05-01T12:00:00Z') });
+  await page.goto('/');
+  await page.locator('[data-screen="encyclopedia"]').click();
+  const list = page.locator('#fish-list');
+  await expect(list).toContainText('Sazan');
+  await expect(list).toContainText('İl seçimi gerekli');
+  const sazan = page.locator('.fish-card').filter({ has: page.getByRole('heading', { name: 'Sazan', exact: true }) });
+  await expect(sazan.locator('.fish-status')).toHaveText('İl seçimi gerekli');
+  await page.locator('[data-fish-status="allowed"]').click();
+  await expect(list).not.toContainText('Sazan');
+  await page.locator('[data-fish-status="all"]').click();
+  await page.locator('#fish-province').selectOption({ label: 'İstanbul' });
+  await expect(list).toContainText('Sazan');
+  await expect(sazan.locator('.fish-status')).toHaveText('Av yasağı var');
+});
+
 test('fish encyclopedia separates freshwater and sea fish and shows legal status', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-screen="encyclopedia"]').click();
