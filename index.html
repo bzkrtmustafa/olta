@@ -81,6 +81,57 @@ input::placeholder,textarea::placeholder{color:#8399b5}
 @media(max-width:420px){.hero{min-height:285px;padding:21px}.greet{align-items:flex-start;gap:10px}.greet h1{font-size:26px}.conditions-card{padding:15px}.stat{padding:12px}.nav{padding-left:7px;padding-right:7px}}
 @media(prefers-reduced-motion:no-preference){.primary,.round,.nav button,.quick button{transition:box-shadow .2s,transform .2s,background .2s}.primary:active{transform:scale(.97)}}
 
+
+/* Individual screen identities: one YOLTA design system, six distinct page moods */
+.screen.active{animation:screenReveal .28s ease both}
+@keyframes screenReveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.screen:not(#s-home){padding-top:5px}
+#s-weather>h1,#s-encyclopedia>h1,#s-ai>h1,#s-journal>h1{font-size:29px;letter-spacing:-1.1px;margin:5px 2px 4px}
+#s-weather>h1:before{content:"";display:inline-block;width:5px;height:25px;border-radius:8px;background:#20c8ff;margin-right:11px;vertical-align:-4px;box-shadow:0 0 15px #20c8ff88}
+#s-map .map-heading{padding:17px 18px 15px;background:linear-gradient(110deg,#071a31,#0b3150 70%,#06436a);border:1px solid #174d73;border-radius:0 0 24px 24px;margin-bottom:13px}
+#s-map .map-heading h1{color:#f5fbff;font-size:27px}
+#s-map .map-heading p{color:#b1d3e8}
+#s-map .map-kicker{color:#51d7ff}
+#s-map .map-heading .pill{background:#063f59;color:#75e3ff;border-color:#176d8b}
+#s-weather>.card{border-color:#145078!important;background:linear-gradient(145deg,#0b2039,#082b43)!important}
+#s-weather>.card h2{color:#e9f8ff}
+#s-weather .primary{background:linear-gradient(110deg,#087cff,#04b8dc)}
+#s-weather .metric{background:linear-gradient(145deg,#102b46,#08253c);border-color:#205375}
+#s-weather .hour{background:#0a2139;border-color:#205071}
+#s-weather .notice{display:block;padding:13px 14px;border:1px solid #28516d;border-radius:16px;background:#09243a;color:#a9c9dc}
+#s-encyclopedia .encyclopedia-head{padding:20px 18px;border:1px solid #1c4e70;border-radius:23px;background:radial-gradient(circle at 90% 5%,#07577b 0,transparent 38%),linear-gradient(135deg,#071b32,#0b3150)}
+#s-encyclopedia .encyclopedia-head .eyebrow{color:#57d4ff}
+#s-encyclopedia .encyclopedia-head h1{font-size:26px;color:#f4fbff}
+#s-encyclopedia .encyclopedia-head .sub{color:#b4d0e3}
+#s-encyclopedia .encyclopedia-tools input,#s-encyclopedia .encyclopedia-tools select{background:#081c32;border-color:#28506e}
+#s-encyclopedia .encyclopedia-tabs button{background:#0a2038;border-color:#214566;color:#b8d4e8}
+#s-encyclopedia .encyclopedia-tabs button.active{background:linear-gradient(110deg,#075eaa,#087fc4);border-color:#36b9f5;color:white;box-shadow:0 5px 18px #078bcb38}
+#s-encyclopedia .fish-card{background:linear-gradient(145deg,#10243c,#07182b);border-color:#234260}
+#s-encyclopedia .fish-info{color:#edf7ff}
+#s-ai>h1:before{content:"✧";display:inline-grid;place-items:center;width:31px;height:31px;margin-right:9px;border-radius:10px;color:#d9c4ff;background:#432879;box-shadow:0 0 18px #9b6bff55;font-size:20px;vertical-align:-2px}
+#s-ai>.card{border-color:#4c3673!important;background:radial-gradient(circle at 95% 0,#38235f 0,transparent 45%),linear-gradient(145deg,#17152e,#0a192d)!important}
+#s-ai .chat{padding:10px;border:1px solid #302b53;border-radius:18px;background:#090f22}
+#s-ai .bubble{background:#1b2440;color:#e8eaff;border:1px solid #34416b}
+#s-ai .bubble.me{background:linear-gradient(110deg,#38216d,#174a83);border-color:#5a58a2;color:white}
+#s-ai .primary{background:linear-gradient(110deg,#6545dc,#087cff)}
+#s-journal>h1:before{content:"";display:inline-block;width:5px;height:25px;border-radius:8px;background:#36d6ad;margin-right:11px;vertical-align:-4px;box-shadow:0 0 15px #36d6ad88}
+#s-journal>.card{border-color:#245344!important;background:radial-gradient(circle at 100% 0,#123c35 0,transparent 42%),linear-gradient(145deg,#0c2430,#091b2a)!important}
+#s-journal>.card h2{color:#effff9}
+#s-journal .primary{background:linear-gradient(110deg,#078b83,#18b78f)}
+#s-journal input,#s-journal textarea,#s-journal select{background:#081d2a;border-color:#285548}
+#s-journal .item{border-color:#214538}
+#s-journal .pill{background:#103d38;color:#80efd0;border:1px solid #246b5b}
+#s-weather>.sub,#s-ai>.sub,#s-journal>.sub{color:#aec2d9;margin:3px 3px 15px}
+#s-home .conditions-card{border-color:#1d456d!important}
+#s-home .conditions-card h2:before{content:"";display:inline-block;width:5px;height:19px;border-radius:8px;background:#168bff;margin-right:9px;vertical-align:-3px}
+#s-home .greet{padding:3px 2px 4px}
+#s-home .greet h1{font-size:28px}
+.nav{padding-top:10px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+.nav button{width:48px;height:48px;border-radius:17px}
+.nav button.active{background:linear-gradient(145deg,#0b2c52,#07172c);border:1px solid #087cff;box-shadow:0 0 18px #087cff55;color:#78caff}
+@media(min-width:600px){.screen:not(#s-map){max-width:680px;margin-left:auto;margin-right:auto}#s-home .hero{min-height:310px}}
+@media(prefers-reduced-motion:reduce){.screen.active{animation:none}}
+
 </style></head><body><div class="shell"><header class="top"><div class="brand"><div class="logo">↗</div>YOLTA<span>.</span></div><button class="round" id="refresh" aria-label="Yenile">↻</button></header><main>
 <section class="screen active" id="s-home"><div class="greet"><div><div class="eyebrow">AKILLI BALIKÇILIK ASİSTANIN</div><h1>Merhaba, balıkçı 👋</h1><div class="muted">Bugün rotanı birlikte planlayalım.</div></div><span class="pill" id="today"></span></div><div class="hero"><div class="eyebrow">YOLTA SAHA RAPORU</div><h2>Deniz seni bekliyor.</h2><p>Hava, deniz ve meralarını tek bir akıllı merkezde keşfet.</p><button class="primary" data-go="weather">Koşulları keşfet →</button></div><div class="card conditions-card"><h2>Bugünün koşulları</h2><div class="grid"><div class="stat"><small><svg class="mini-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/></svg>HAVA</small><b id="temp">—°</b><small id="humidity">Konum bekleniyor</small></div><div class="stat"><small><svg class="mini-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a2 2 0 1 1-2 2M4 16h8"/></svg>RÜZGÂR</small><b id="wind">—</b><small id="winddir">—</small></div><div class="stat"><small><svg class="mini-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>DALGA</small><b id="wave">—</b><small>Deniz modeli</small></div><div class="stat"><small><svg class="mini-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 17 4m-8 0h8v8"/><path d="M4 7v13h13"/></svg>AKINTI</small><b id="current">—</b><small>Deniz modeli</small></div></div><p class="sub" id="home-location">Konum seçerek tahmini getir.</p></div><div class="card"><h2>Hızlı erişim</h2><div class="quick"><button data-go="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2"/></svg>Hava</button><button data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.2"/></svg>Meralar</button><button data-go="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z"/></svg>YOLTA AI</button><button data-go="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v16H7a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2Z"/><path d="M7 17h14M8 7h8m-8 4h8"/></svg>Günlük</button></div></div><div class="card"><h2>Son av kaydın</h2><div id="recent" class="sub">İlk avını günlüğe ekle.</div></div></section>
 <section class="screen" id="s-weather"><h1>Hava &amp; deniz</h1><p class="sub">Konumuna göre saatlik tahmin ve deniz modeli.</p><div class="card"><h2>Konumunu seç</h2><div class="row"><button class="primary" id="locate">Konumumu bul</button><button class="secondary" id="refresh-weather">Yenile</button></div><p class="sub" id="location">Henüz konum seçilmedi.</p></div><div class="card"><h2>Anlık koşullar</h2><div class="metrics" id="metrics">Konum seçildiğinde veriler görünür.</div></div><div class="card"><h2>Önümüzdeki saatler</h2><div class="hourly" id="hours"></div></div><p class="notice">Tahminler model verisidir; güvenlik garantisi değildir. Denize çıkmadan önce resmî meteoroloji ve liman uyarılarını kontrol et.</p></section>
