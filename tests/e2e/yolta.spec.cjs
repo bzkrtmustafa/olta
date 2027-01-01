@@ -57,7 +57,7 @@ test('regional freshwater rules require a province and do not infer a nationwide
   const list = page.locator('#fish-list');
   await expect(list).toContainText('Sazan');
   await expect(list).toContainText('İl seçimi gerekli');
-  const sazan = page.locator('.fish-card').filter({ has: page.locator('h3', { hasText: 'Sazan' }) });
+  const sazan = page.locator('.fish-card').filter({ has: page.getByRole('heading', { name: 'Sazan', exact: true }) });
   await expect(sazan.locator('.fish-status')).toHaveText('İl seçimi gerekli');
   await page.locator('[data-fish-status="allowed"]').click();
   await expect(list).not.toContainText('Sazan');
