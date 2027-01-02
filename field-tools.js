@@ -115,6 +115,7 @@
  }
  $('score-refresh').addEventListener('click',getForecast);$('radar-refresh').addEventListener('click',radar);$('legal-search').addEventListener('input',renderLegal);$('identify-button').addEventListener('click',identify);$('tackle-build').addEventListener('click',tackle);$('alarm-enable').addEventListener('click',enableAlarm);$('alarm-disable').addEventListener('click',()=>{save('smartAlarm',{enabled:false});clearInterval(alarmTimer);toast('Akıllı alarm kapatıldı.')});
  document.querySelectorAll('[data-go="hub"]').forEach(b=>b.addEventListener('click',()=>{renderLegal();renderAnalytics();getForecast();radar()}));
+ window.addEventListener('yolta:screen',e=>{const id=e.detail;if(id==='score')getForecast();if(id==='legal')renderLegal();if(id==='radar')radar();if(id==='analytics')renderAnalytics()});
  window.addEventListener('yolta:catches-updated',renderAnalytics);
  window.addEventListener('storage',e=>{if(e.key===KEY+'point'){getForecast();radar()}});
  renderLegal();renderAnalytics();if(read('smartAlarm',null)?.enabled)startAlarm();
