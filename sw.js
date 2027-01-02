@@ -1,4 +1,4 @@
-const CACHE='yolta-shell-v10',CORE=['./','./index.html','./app.js','./manifest.json'];
+const CACHE='yolta-shell-v11',CORE=['./','./index.html','./app.js','./knots.js','./manifest.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(a=>Promise.all(a.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
