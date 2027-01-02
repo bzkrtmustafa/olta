@@ -371,3 +371,6 @@ async function lakeProfile(lat,lon){const id=++lakeSeq;$('lake-card')?.remove();
  for(const [name,where] of Object.entries(TERKOS)){const fish=fishCatalog.find(x=>x.name.startsWith(name));const banned=fish?.close?.some(c=>dateInRange(c[0],c[1],new Date()));add('p',name+(banned?' (av yasağı döneminde)':'')+(winter?' · '+where:'')+(fish?' Yem: '+fish.bait+'.':''))}
  add('p','Balık yerleri genel davranışa dayalı tahmindir. Göl İstanbul’un içme suyu kaynağıdır: gitmeden İSKİ koruma alanı ve av kurallarını kontrol et.');
  $('map-insight').after(card)}
+
+// Public bridge for map actions originating in optional feature modules.
+window.YOLTA_MAP_GOTO=(lat,lon)=>{const a=Number(lat),b=Number(lon);if(!Number.isFinite(a)||!Number.isFinite(b))return;if(map){map.setView([a,b],14);select(a,b)}else{point={lat:a,lon:b};write('point',point)}};
