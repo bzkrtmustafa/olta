@@ -4,7 +4,7 @@
   "lang": "tr",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f4f5f7",
-  "theme_color": "#f4f5f7",
-  "description": "Balıkçılık için hava, deniz, mera, günlük ve akıllı asistan."
+  "background_color": "#061522",
+  "theme_color": "#061522",
+  "description": "Premium deniz temalı akıllı balıkçılık asistanı, av planı, takım envanteri ve yapay zekâ balık tanıma."
 }
