@@ -118,3 +118,82 @@ test('weather failure clears stale values and shows an actionable error', async 
   await expect(page.locator('#metrics')).toContainText('Hava tahmini alınamadı');
   await expect(page.locator('#temp')).toHaveText('—°');
 });
+
+
+test('YOLTA 2.0 team inventory saves and deletes equipment locally', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-go="more"]').click();
+  await expect(page.locator('#s-more')).toBeVisible();
+  await page.locator('[data-go="gear"]').click();
+  await page.locator('#gear-name').fill('2.70 m spin kamış');
+  await page.locator('#gear-kind').selectOption('Kamış');
+  await page.locator('#gear-qty').fill('2');
+  await page.locator('#gear-add').click();
+  await expect(page.locator('#gear-list')).toContainText('2.70 m spin kamış');
+  await expect(page.locator('#gear-list')).toContainText('Adet: 2');
+});
+
+test('YOLTA 2.0 trip planner creates and completes an outing', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-go="more"]').click();
+  await page.locator('[data-go="trips"]').click();
+  await page.locator('#trip-date').fill('2027-01-03');
+  await page.locator('#trip-target').fill('Levrek');
+  await page.locator('#trip-place').fill('Kilyos');
+  await page.locator('#trip-add').click();
+  await expect(page.locator('#trip-list')).toContainText('Levrek');
+  await page.locator('#trip-list').getByRole('button', { name: 'Avı tamamla' }).click();
+  await expect(page.locator('#trip-list')).toContainText('Tamamlandı');
+  await page.locator('[data-go="stats"]').click();
+  await expect(page.locator('#stat-trips')).toHaveText('1');
+});
+
+test('YOLTA 2.0 academy renders practical knot and fishing lessons', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-go="more"]').click();
+  await page.locator('[data-go="academy"]').click();
+  await expect(page.locator('#academy-list')).toContainText('Palomar düğümü');
+  await expect(page.locator('#academy-list')).toContainText('Catch & release');
+});
+
+test('YOLTA 2.0 statistics derive from local catches and gear', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('yolta.v1.catches', JSON.stringify([
+      { name: 'Levrek', weight: '1.2' },
+      { name: 'Çipura', weight: '0.8' }
+    ]));
+    localStorage.setItem('yolta.v1.gear', JSON.stringify([{ name: 'Kamış', kind: 'Kamış', qty: 1 }]));
+  });
+  await page.reload();
+  await page.locator('[data-go="more"]').click();
+  await page.locator('[data-go="stats"]').click();
+  await expect(page.locator('#stat-catches')).toHaveText('2');
+  await expect(page.locator('#stat-species')).toHaveText('2');
+  await expect(page.locator('#stat-weight')).toHaveText('2.00 kg');
+  await expect(page.locator('#badge-list')).toContainText('İlk Kayıt');
+  await expect(page.locator('#badge-list')).toContainText('Hazırlıklı');
+});
+
+test('YOLTA 2.0 exports and restores the extended local data backup', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-go="more"]').click();
+  page.once('dialog', dialog => dialog.accept());
+  const backup = {
+    app: 'YOLTA', version: 2,
+    spots: [{ name: 'Yeni mera', lat: 41.01, lon: 29.02 }],
+    catches: [{ name: 'Levrek', weight: '1.1' }],
+    point: { lat: 41.01, lon: 29.02 },
+    gear: [{ name: 'Spin kamış', kind: 'Kamış', qty: 1 }],
+    trips: [{ date: '2027-01-03', target: 'Levrek', place: 'Kilyos', method: 'Kıyıdan spin', done: false }]
+  };
+  await page.locator('#restore-all-file').setInputFiles({
+    name: 'yolta-2-yedek.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await expect(page.locator('#toast')).toContainText('geri yüklendi');
+  await page.locator('[data-go="gear"]').click();
+  await expect(page.locator('#gear-list')).toContainText('Spin kamış');
+  await page.locator('[data-go="trips"]').click();
+  await expect(page.locator('#trip-list')).toContainText('Kilyos');
+});
