@@ -85,11 +85,11 @@
    const imageUrl=URL.createObjectURL(file),img=new Image();
    try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Fotoğraf açılamadı.'));img.src=imageUrl})}
    finally{URL.revokeObjectURL(imageUrl)}
-   const scale=Math.min(1,1200/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));canvas.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+   const scale=Math.min(1,1024/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));canvas.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
    const ctx=canvas.getContext('2d');if(!ctx)throw Error('Tarayıcı fotoğraf işleme alanı oluşturamadı.');ctx.drawImage(img,0,0,canvas.width,canvas.height);
-   let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.72));if(!blob)throw Error('Fotoğraf işlenemedi.');
-   if(blob.size>1600000)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.52));
-   if(!blob||blob.size>1600000)throw Error('Fotoğraf çok büyük. Daha küçük bir fotoğraf seç.');
+   let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.65));if(!blob)throw Error('Fotoğraf işlenemedi.');
+   if(blob.size>700000)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.42));
+   if(!blob||blob.size>700000)throw Error('Fotoğraf çok büyük. Daha küçük bir fotoğraf seç.');
    const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(',')[1]);fr.onerror=reject;fr.readAsDataURL(blob)});
    const response=await fetch((window.YOLTA_API_BASE_URL||location.origin)+'/api/identify-fish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mimeType:'image/jpeg',image:base64}),signal:AbortSignal.timeout(30000)});
    const d=await response.json().catch(()=>({error:'Sunucudan geçersiz yanıt alındı.'}));if(!response.ok)throw Error(d.error||'Tanıma servisi kullanılamıyor.');
