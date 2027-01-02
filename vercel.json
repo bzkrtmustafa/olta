@@ -1,6 +1,7 @@
 {
   "functions": {
     "api/classify-water.js": { "maxDuration": 30 },
-    "api/chat.js": { "maxDuration": 30 }
+    "api/chat.js": { "maxDuration": 30 },
+    "api/identify-fish.js": { "maxDuration": 30 }
   }
 }
