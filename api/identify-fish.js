@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   const image = String(req.body?.image || '');
   const mimeType = String(req.body?.mimeType || '').toLowerCase();
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) return res.status(400).json({ error: 'JPEG, PNG or WebP image required' });
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length < 1000 || image.length > 7_000_000) return res.status(413).json({ error: 'Image payload is invalid or too large' });
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length < 1000 || image.length > 4_000_000) return res.status(413).json({ error: 'Image payload is invalid or too large' });
   const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   try {
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
