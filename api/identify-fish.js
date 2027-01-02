@@ -4,6 +4,7 @@ export default async function handler(req, res) {
   const guard = guardApiRequest(req, res, { limit: 6, windowMs: 60000 });
   if (!guard.ok) return res.status(guard.status).json({ error: guard.error, retryAfter: guard.retryAfter });
   if (guard.preflight) return res.status(204).end();
+  if (req.method === 'GET' && req.query?.health === '1') return res.status(200).json({ status: 'ok', configured: Boolean(process.env.GEMINI_API_KEY), model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) return res.status(415).json({ error: 'Content-Type must be application/json' });
   const key = process.env.GEMINI_API_KEY;
@@ -24,8 +25,11 @@ export default async function handler(req, res) {
       })
     });
     if (!response.ok) {
-      if (response.status === 429) return res.status(503).json({ error: 'Görsel tanıma kotası geçici olarak dolu.' });
-      return res.status(502).json({ error: 'Görsel tanıma sağlayıcısı yanıt vermedi.' });
+      const upstreamText = await response.text().catch(() => '');
+      let detail = '';
+      try { detail = JSON.parse(upstreamText).error?.message || ''; } catch {}
+      if (response.status === 429) return res.status(503).json({ error: 'Gemini görsel tanıma kotası geçici olarak dolu.' });
+      return res.status(502).json({ error: 'Gemini HTTP ' + response.status + (detail ? ': ' + detail.slice(0, 220) : '. Model veya API anahtarı erişimini kontrol et.') });
     }
     const data = await response.json();
     const raw = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
