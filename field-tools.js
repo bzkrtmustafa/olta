@@ -45,10 +45,17 @@
   $('protected-list').innerHTML=protectedSpecies.filter(x=>!q||x.toLocaleLowerCase('tr-TR').includes(q)).map(x=>'<span class="legal-chip">'+esc(x)+'</span>').join('');
  }
  async function radar(){
-  const p=coords();if(!p){$('radar-list').textContent='Radar için önce haritadan bir avlak noktası seç.';return}
+  let p=coords();
+  if(!p&&navigator.geolocation){
+   $('radar-list').textContent='Konum izni bekleniyor…';
+   try{const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:300000}));p={lat:pos.coords.latitude,lon:pos.coords.longitude};save('point',p)}catch{}
+  }
+  if(!p){$('radar-list').textContent='Radar için konum gerekli. Haritada bir noktaya dokun veya konum izni ver.';return}
   $('radar-list').textContent='Yakın çevrede kayıtlı kıyı yapıları aranıyor…';
-  const query='[out:json][timeout:18];(node(around:8000,'+p.lat+','+p.lon+')[man_made~"^(pier|jetty|breakwater|groyne)$"];way(around:8000,'+p.lat+','+p.lon+')[man_made~"^(pier|jetty|breakwater|groyne)$"];node(around:8000,'+p.lat+','+p.lon+')[natural~"^(reef|rock)$"];way(around:8000,'+p.lat+','+p.lon+')[natural~"^(reef|rock)$"];node(around:8000,'+p.lat+','+p.lon+')[leisure=marina];way(around:8000,'+p.lat+','+p.lon+')[leisure=marina];);out center tags;';
-  try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:AbortSignal.timeout(22000)});if(!r.ok)throw Error('Harita servisi HTTP '+r.status);const data=await r.json();const list=(data.elements||[]).map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;const d=dist(p.lat,p.lon,lat,lon);const t=x.tags||{},label=t.name||({pier:'İskele',jetty:'Mahmuz',breakwater:'Dalgakıran',groyne:'Mahmuz',reef:'Resif',rock:'Kayalık',marina:'Marina'}[t.man_made]||({reef:'Resif',rock:'Kayalık',marina:'Marina'}[t.natural||t.leisure])||'Kıyı yapısı');return {lat,lon,d,label}}).filter(Boolean).sort((a,b)=>a.d-b.d).slice(0,12);
+  try{
+   const r=await fetch('/api/radar?lat='+encodeURIComponent(p.lat)+'&lon='+encodeURIComponent(p.lon),{cache:'no-store',signal:AbortSignal.timeout(28000)});
+   const data=await r.json().catch(()=>({error:'Sunucudan geçersiz yanıt alındı.'}));if(!r.ok)throw Error(data.error||'Harita servisi HTTP '+r.status);
+   const list=(data.elements||[]).map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;const d=dist(p.lat,p.lon,lat,lon);const t=x.tags||{},label=t.name||({pier:'İskele',jetty:'Mahmuz',breakwater:'Dalgakıran',groyne:'Mahmuz',reef:'Resif',rock:'Kayalık',marina:'Marina'}[t.man_made]||({reef:'Resif',rock:'Kayalık',marina:'Marina'}[t.natural||t.leisure])||'Kıyı yapısı');return {lat,lon,d,label}}).filter(Boolean).sort((a,b)=>a.d-b.d).slice(0,12);
    $('radar-list').innerHTML=list.length?list.map(x=>'<div class="field-row"><span><b>'+esc(x.label)+'</b><small>'+num(x.d,2)+' km · OpenStreetMap kaydı</small></span><button type="button" class="secondary" data-radar-lat="'+x.lat+'" data-radar-lon="'+x.lon+'">Haritada aç</button></div>').join(''):'8 km çevresinde kayıtlı kıyı yapısı bulunamadı. Bu, yapı olmadığı anlamına gelmez; harita verisi eksik olabilir.';
   }catch(e){$('radar-list').textContent='Radar verisi alınamadı: '+e.message}
  }
@@ -75,13 +82,17 @@
   if(!file.type.startsWith('image/'))return toast('Görsel dosyası seçmelisin.');
   $('identify-result').textContent='Fotoğraf küçültülüyor ve analiz ediliyor…';$('identify-button').disabled=true;
   try{
-   const img=await createImageBitmap(file),scale=Math.min(1,1280/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close?.();
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.78));if(!blob)throw Error('Fotoğraf işlenemedi.');
-   if(blob.size>1600000)throw Error('Fotoğraf boyutu 1.6 MB sınırını aşıyor.');
+   const imageUrl=URL.createObjectURL(file),img=new Image();
+   try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Fotoğraf açılamadı.'));img.src=imageUrl})}
+   finally{URL.revokeObjectURL(imageUrl)}
+   const scale=Math.min(1,1200/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));canvas.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Tarayıcı fotoğraf işleme alanı oluşturamadı.');ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.72));if(!blob)throw Error('Fotoğraf işlenemedi.');
+   if(blob.size>1600000)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.52));
+   if(!blob||blob.size>1600000)throw Error('Fotoğraf çok büyük. Daha küçük bir fotoğraf seç.');
    const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(',')[1]);fr.onerror=reject;fr.readAsDataURL(blob)});
    const response=await fetch((window.YOLTA_API_BASE_URL||location.origin)+'/api/identify-fish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mimeType:'image/jpeg',image:base64}),signal:AbortSignal.timeout(30000)});
-   const d=await response.json();if(!response.ok)throw Error(d.error||'Tanıma servisi kullanılamıyor.');
+   const d=await response.json().catch(()=>({error:'Sunucudan geçersiz yanıt alındı.'}));if(!response.ok)throw Error(d.error||'Tanıma servisi kullanılamıyor.');
    $('identify-result').innerHTML='<h3>'+esc(d.commonName)+' <small>('+esc(d.scientificName)+')</small></h3><p><b>Güven:</b> %'+d.confidence+'</p><p>'+esc(d.visualEvidence)+'</p><p><b>Benzer türler:</b> '+esc((d.lookalikes||[]).join(', ')||'—')+'</p><p class="sub">'+esc(d.caution)+'</p><p class="sub">Bu bir yapay zekâ tahminidir; tür ve yasal durum için uzman/ resmî kaynakla doğrula.</p>';
   }catch(e){$('identify-result').textContent='Tanıma başarısız: '+e.message}finally{$('identify-button').disabled=false}
  }
