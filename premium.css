@@ -56,9 +56,3 @@ input:focus,textarea:focus,select:focus{outline:2px solid #36b8d655;border-color
 #s-academy details p{color:#a7bfcd;font-size:12px;line-height:1.65}
 @media(min-width:700px){.shell{max-width:820px}.card{border-radius:25px}}
 
-/* Dedicated field tool menu and screens */
-.tools-menu-wrap{margin-left:auto;margin-right:9px}#tools-menu-btn{font-size:17px}
-#s-sonar h1,#s-knots h1{margin-top:5px}
-#s-sonar .card,#s-knots .card{background:linear-gradient(145deg,#182b39,#111e2a);border:1px solid #2a4656}
-#s-knots input,#s-knots select{background:#0e1d29!important;color:#edf8fb!important}
-#s-knots .primary{background:linear-gradient(135deg,#16cabb,#087f9a);color:#041c25}
